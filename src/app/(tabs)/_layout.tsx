@@ -1,0 +1,116 @@
+// import { Ionicons } from '@expo/vector-icons';
+// import { Tabs } from 'expo-router';
+// import { BlurView } from 'expo-blur';
+// import { Platform, StyleSheet, View } from 'react-native';
+
+// const TAB_BAR_HEIGHT = Platform.OS === 'ios' ? 84 : 64;
+
+// export default function TabLayout() {
+//   return (
+//     <Tabs
+//       screenOptions={{
+//         headerShown: false,
+//         tabBarActiveTintColor: '#2563eb',
+//         tabBarInactiveTintColor: '#94a3b8',
+//         tabBarLabelStyle: styles.tabLabel,
+//         tabBarStyle: styles.tabBar,
+//         tabBarBackground: () =>
+//           Platform.OS === 'ios' ? (
+//             <BlurView intensity={85} tint="light" style={StyleSheet.absoluteFill} />
+//           ) : (
+//             <View style={styles.androidTabBackground} />
+//           ),
+//       }}
+//     >
+//       <Tabs.Screen
+//         name="index"
+//         options={{
+//           title: 'Writing',
+//           tabBarIcon: ({ color, focused }) => (
+//             <Ionicons name={focused ? 'create' : 'create-outline'} size={23} color={String(color)} />
+//           ),
+//         }}
+//       />
+//       <Tabs.Screen
+//         name="explore"
+//         options={{
+//           title: 'Games',
+//           tabBarIcon: ({ color, focused }) => (
+//             <Ionicons name={focused ? 'game-controller' : 'game-controller-outline'} size={23} color={String(color)} />
+//           ),
+//         }}
+//       />
+//       <Tabs.Screen
+//         name="settings"
+//         options={{
+//           title: 'Settings',
+//           tabBarIcon: ({ color, focused }) => (
+//             <Ionicons name={focused ? 'settings' : 'settings-outline'} size={23} color={String(color)} />
+//           ),
+//         }}
+//       />
+//     </Tabs>
+//   );
+// }
+
+// const styles = StyleSheet.create({
+//   tabBar: {
+//     height: TAB_BAR_HEIGHT,
+//     paddingTop: 7,
+//     paddingBottom: Platform.OS === 'ios' ? 22 : 8,
+//     borderTopWidth: StyleSheet.hairlineWidth,
+//     borderTopColor: '#dbe3ef',
+//     backgroundColor: Platform.OS === 'ios' ? 'transparent' : '#ffffff',
+//     elevation: 0,
+//   },
+//   androidTabBackground: {
+//     ...StyleSheet.absoluteFillObject,
+//     backgroundColor: '#ffffff',
+//   },
+//   tabLabel: {
+//     fontSize: 11,
+//     fontWeight: '600',
+//   },
+// });
+
+import { Icon, Label, NativeTabs } from 'expo-router/native-tabs';
+import { Platform } from 'react-native';
+
+export default function TabLayout() {
+  return (
+    <NativeTabs
+        tintColor="#007AFF"
+        backgroundColor="transparent"
+        blurEffect="none"
+        iconColor={{ default: '#8E8E93', selected: '#007AFF' }}
+        labelStyle={{
+            default: { color: '#8E8E93', fontSize: 10, fontWeight: '500' },
+            selected: { color: '#007AFF', fontSize: 10, fontWeight: '600' },
+        }}
+    >
+        {/* Tab 1: Writing */}
+      <NativeTabs.Trigger name="index">
+        <NativeTabs.Trigger.Label>Writing</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="square.and.pencil" md="edit" />
+      </NativeTabs.Trigger>
+
+      {/* Tab 1: Speaking */}
+      <NativeTabs.Trigger name="IeltsSpeaking">
+        <NativeTabs.Trigger.Label>Speaking</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="mic" md="mic" />
+      </NativeTabs.Trigger>
+
+      {/* Tab 2: Games */}
+      <NativeTabs.Trigger name="explore">
+        <NativeTabs.Trigger.Label>Games</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="gamecontroller.fill" md="sports_esports" />
+      </NativeTabs.Trigger>
+
+      {/* Tab 3: Settings */}
+      <NativeTabs.Trigger name="settings">
+        <NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="gearshape.fill" md="settings" />
+      </NativeTabs.Trigger>
+    </NativeTabs>
+  );
+}

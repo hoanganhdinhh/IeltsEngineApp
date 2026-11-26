@@ -1,0 +1,13 @@
+{
+  "type": "service_account",
+  "project_id": "gen-lang-client-0151643955",
+  "private_key_id": "75eae711a903e086cba2396e9fb23e1a139912a7",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQCx7aZiOn5/G0bQ\nHYG8G5tgXkfhjuPffuANFOsnqHLeOX2S+YpxmciQqa/vm1/7rSouUo0pIJeoMjKw\nOLU4evbaPB3DTC7JOCL/DYfBXbXdROx+Wdw/qVRbNiNZjxvu9gRL2UAUnJZQuIeW\nD90/Eg6D9NbSwnSAlNmW3TSYWxQMGqDb/8rv0a/QkKhnsDk3jvNY7KRR2ETMi/wv\noQND+UsuADNVzxrPwChI5lluRJFYdSD+kO6ZS9yDvRi17nvKjBGVqSPunpg9SROo\nqWBNH983gDh2IgZI8N9apabpw+UI8WF6JJaXhVMsxzihUoj/d85bAoe7PlEIkw10\nFHIcPlKfAgMBAAECggEAAyxnQ0zNHarN/PhCpXA/uaPYZiO3LoYuj/C5WeArs2y/\nhRBzqlhdmoUlJ/OMmO3iLkThxPyu8KrQ+tj521x5pVAkSYhTNGjj6K39GWwG5s4T\nAqM8/tsDobW57XU3+W+PNA6sylv9DsqfUjz3+a45p5uFbrByE4AiXdEkM3NzhWrT\np10/WBnYWQsn6KCfRxvxL3sV9hcFW16ZU/CLPjixcSd6hb3x7qJY+l2dGKnq88Qn\ncFPUn1IVEMmkH31qfnLdxSvw5arK5vqlA7jGbiefvySA1RhKcCLxVa22EyNSujvK\nbStlHCdSkWta5fHqDU6O4j2LovF2h4/A6Rik2pNhQQKBgQDhU7GoJkDdRGfW+Y9f\nwhliD+rppS//SGDQVfvFr/Y0NIAE1whgCelP36fC7gz84K8J6N0uekD+aI7agca/\n+3zKUielNkRXWq5l/FlMI5HJo7ea7aqlkIRsBNdpAYmneE93Gtw5YuE6lt4W3+Dl\nwFiLvg/YJVdR8vGgGr/8SA/z7QKBgQDKJi93FEF9nqpDp9TAZ4Qaj7Zdjl1YRAhE\ny/9cN9i5UeCFJq4TtelssirZQ030XeIBd6/w4QeSI0A+7e3elpj22pbxbAKGMQMf\nuN3qiop0p67saqEkFRRUPtkZtLip83amahPi2lBGj78cBRxesjy2RVjFq/O3m7/j\nVOa43wgnOwKBgFi6i1fKkHpRKI7HwQSVO0eZOwj8alUdXDpN0ZH8A3h1QAAn6P1g\nicZRLQ+ei/C8TVEaqJZXv+YuqCo1Nl19G5vUFBaDsw+u/sPcRhGsZAlB9dgFRNBj\ngzHCCk0oNNuEjc45/oR+gnB+3j+lszrlrjiBBF45/hOgFjPUtMsUWWvVAoGBAJhu\n4P3vZU8ftQ6dYP3RUTliQ0cbEmJ7sqyGE8JrTl64UhC10TCFzUYst8jrSr5JiSJI\nKYD/f2EAefK6IdPmReRngsj8BI9CKDPkiFrTK4K561rVMTvvNUwttDIBJ/rn3wGw\nHdzDeSMsRBUR+Ymi58seUcmFV5uNs83t+KlRbWl/AoGBAML3qZXOmemnBVVsQjas\nGi/LeJVVFA5RqecPPQ4+8RU4m7DOmDfJGoil7dbgO6Gyh8oeshm54Z/oiv0dJEzW\nsKoWezdWSwY68L1Agac0w/frzBMBurBjrfjbVMCqsq5hKMfVAozpsUGpLkH9A/C9\nNKEKemIDMX8BkaF7hBV5MxkW\n-----END PRIVATE KEY-----\n",
+  "client_email": "expo-play-store@gen-lang-client-0151643955.iam.gserviceaccount.com",
+  "client_id": "104406980875757225344",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/expo-play-store%40gen-lang-client-0151643955.iam.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}
