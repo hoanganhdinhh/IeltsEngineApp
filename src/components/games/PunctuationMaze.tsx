@@ -6,8 +6,8 @@ import {
   StyleSheet,
   ActivityIndicator,
   ScrollView,
-  SafeAreaView,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { db } from '../../../firebaseConfig'; // Import trực tiếp biến db từ file firebase.ts
 import { collection, onSnapshot } from 'firebase/firestore';
 
@@ -58,7 +58,7 @@ export default function PunctuationMaze() {
       },
       (error) => {
         console.error('Error loading Punctuation Maze questions from Firebase:', error);
-        setLoadError('Không thể tải dữ liệu câu hỏi trực tiếp từ Firebase.');
+        setLoadError('Error loading questions from Firebase.');
         setLoading(false);
       }
     );
@@ -103,7 +103,7 @@ export default function PunctuationMaze() {
     return (
       <View style={styles.centerContainer}>
         <ActivityIndicator size="large" color="#6366F1" />
-        <Text style={styles.loadingText}>Đang tải câu hỏi từ Firebase...</Text>
+        <Text style={styles.loadingText}>Loading...</Text>
       </View>
     );
   }
@@ -162,11 +162,11 @@ export default function PunctuationMaze() {
               <Text style={styles.trophyIcon}>🏆</Text>
               <Text style={styles.completeTitle}>Maze Completed!</Text>
               <Text style={styles.completeDescription}>
-                Chúc mừng! Bạn đã vượt qua mê cung dấu câu và làm chủ cách sửa lỗi câu ghép sai cấu trúc (run-on sentences).
+                Congratulations! You have successfully navigated the punctuation maze and mastered the art of fixing run-on sentences.
               </Text>
 
               <View style={styles.totalScoreBox}>
-                <Text style={styles.totalScoreLabel}>Tổng điểm đạt được</Text>
+                <Text style={styles.totalScoreLabel}>Total Score</Text>
                 <Text style={styles.totalScoreValue}>{score} XP</Text>
               </View>
 
@@ -175,7 +175,7 @@ export default function PunctuationMaze() {
                 activeOpacity={0.85}
                 onPress={restartGame}
               >
-                <Text style={styles.primaryButtonText}>Chơi lại</Text>
+                <Text style={styles.primaryButtonText}>Play Again</Text>
               </TouchableOpacity>
             </View>
           ) : (
@@ -194,7 +194,7 @@ export default function PunctuationMaze() {
                 </View>
 
                 <Text style={styles.targetPointText}>
-                  Vị trí cần sửa:{' '}
+                  Target Point:{' '}
                   <Text style={styles.targetPointHighlight}>
                     {currentQuestion.target_blank}
                   </Text>
@@ -279,8 +279,8 @@ export default function PunctuationMaze() {
                   >
                     <Text style={styles.nextButtonText}>
                       {currentLevel < questionsData.length - 1
-                        ? 'Câu tiếp theo →'
-                        : 'Xem kết quả 🏆'}
+                        ? 'Next Question'
+                        : 'View Results'}
                     </Text>
                   </TouchableOpacity>
                 </View>

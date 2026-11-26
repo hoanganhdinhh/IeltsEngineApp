@@ -17,10 +17,11 @@ export default function RootLayout() {
     });
   }, []);
 
+  const currentRoute = segments[0];
+
   useEffect(() => {
     if (initializing) return;
 
-    const currentRoute = segments[0];
     const isAuthRoute = currentRoute === 'login' || currentRoute === 'verifyotp';
 
     if (!user && !isAuthRoute) {
@@ -28,40 +29,32 @@ export default function RootLayout() {
     } else if (user && currentRoute === 'login') {
       router.replace('/(tabs)');
     }
-  }, [initializing, user]);
-
-    // const isLoginRoute = segments === 'login';
-  //   if (!user && !isLoginRoute) {
-  //     router.replace('/login');
-  //   } else if (user && isLoginRoute) {
-  //     router.replace('/(tabs)');
-  //   }
-  // }, [initializing, user]);
-
-  if (initializing) {
-    return (
-      <View style={styles.loadingScreen}>
-        <ActivityIndicator size="large" color="#2563eb" />
-      </View>
-    );
-  }
+  }, [currentRoute, initializing, router, user]);
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="login" />
-      <Stack.Screen name="verifyotp" />
-      <Stack.Screen name="games/[id]/detail" />
-      <Stack.Screen name="games/[id]/index" />
-    </Stack>
+    <>
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="login" />
+        <Stack.Screen name="verifyotp" />
+        <Stack.Screen name="games/[id]/detail" />
+        <Stack.Screen name="games/[id]/index" />
+      </Stack>
+      {initializing && (
+        <View style={[StyleSheet.absoluteFill, styles.loadingScreen]}>
+          <ActivityIndicator size="large" color="#2563eb" />
+        </View>
+      )}
+    </>
   );
 }
 
 const styles = StyleSheet.create({
   loadingScreen: {
-    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#f8fafc',
+    elevation: 10,
+    zIndex: 10,
   },
 });

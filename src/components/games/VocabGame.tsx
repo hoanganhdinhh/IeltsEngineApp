@@ -6,9 +6,9 @@ import {
   Pressable,
   StyleSheet,
   ActivityIndicator,
-  SafeAreaView,
   LayoutChangeEvent,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { db } from '../../../firebaseConfig'; // Import biến db từ file firebase.ts của bạn
 import { collection, onSnapshot } from 'firebase/firestore';
 
@@ -69,7 +69,7 @@ export default function VocabGame() {
       },
       (error) => {
         console.error('Error loading Vocab Game questions from Firebase:', error);
-        setLoadError('Không thể tải dữ liệu từ vựng trực tiếp từ Firebase.');
+        setLoadError('Error loading Vocab Game questions from Firebase.');
         setLoading(false);
       }
     );
@@ -201,7 +201,7 @@ export default function VocabGame() {
     return (
       <View style={styles.centerContainer}>
         <ActivityIndicator size="large" color="#22D3EE" />
-        <Text style={styles.loadingText}>Đang tải từ vựng từ Firebase...</Text>
+        <Text style={styles.loadingText}>Loading...</Text>
       </View>
     );
   }
@@ -210,7 +210,7 @@ export default function VocabGame() {
     return (
       <View style={styles.centerContainer}>
         <Text style={styles.errorText}>
-          {loadError || 'Không tìm thấy từ vựng nào trên Firebase.'}
+          {loadError || 'No vocab data available.'}
         </Text>
       </View>
     );
@@ -222,9 +222,9 @@ export default function VocabGame() {
         {/* Tiêu đề & Hướng dẫn */}
         <Text style={styles.title}>ACADEMIC VOCAB POP</Text>
         <Text style={styles.subtitle}>
-          Chạm vào bong bóng chứa từ{' '}
+          Tap the bubble containing the word{' '}
           <Text style={styles.formalHighlight}>Formal/Academic</Text>.{'\n'}
-          Tránh các bong bóng chứa từ{' '}
+          Avoid the bubbles containing the word{' '}
           <Text style={styles.informalHighlight}>Informal/Slang</Text>!
         </Text>
 
@@ -247,11 +247,11 @@ export default function VocabGame() {
                 <>
                   <Text style={styles.gameOverTitle}>Game Over</Text>
                   <Text style={styles.finalScoreText}>
-                    Điểm của bạn: <Text style={styles.scoreValue}>{score}</Text>
+                    Final Score: <Text style={styles.scoreValue}>{score}</Text>
                   </Text>
                 </>
               ) : (
-                <Text style={styles.readyText}>Sẵn sàng bắt đầu chưa?</Text>
+                <Text style={styles.readyText}>Ready to start?</Text>
               )}
 
               <TouchableOpacity
@@ -260,7 +260,7 @@ export default function VocabGame() {
                 onPress={startGame}
               >
                 <Text style={styles.startButtonText}>
-                  {gameOver ? 'Chơi lại' : 'Bắt đầu chơi'}
+                  {gameOver ? 'Play Again' : 'Start Game'}
                 </Text>
               </TouchableOpacity>
             </View>

@@ -70,7 +70,7 @@ export default function ParaphraseSprint() {
       },
       (error) => {
         console.error('Error loading Paraphrase Sprint questions from Firebase:', error);
-        setLoadError('Không thể tải dữ liệu trực tiếp từ Firebase.');
+        setLoadError('Cannot load data from Firebase.');
         setLoading(false);
       }
     );
@@ -206,7 +206,7 @@ export default function ParaphraseSprint() {
     return (
       <View style={styles.centerContainer}>
         <ActivityIndicator size="large" color="#6366F1" />
-        <Text style={styles.loadingText}>Đang tải đường đua từ Firebase...</Text>
+        <Text style={styles.loadingText}>Loading...</Text>
       </View>
     );
   }
@@ -215,7 +215,7 @@ export default function ParaphraseSprint() {
     return (
       <View style={styles.centerContainer}>
         <Text style={styles.errorText}>
-          {loadError || 'Không tìm thấy câu hỏi Paraphrase Sprint trên Firebase.'}
+          {loadError || 'Cannot find any Paraphrase Sprint questions.'}
         </Text>
       </View>
     );
@@ -267,9 +267,9 @@ export default function ParaphraseSprint() {
           <View style={styles.startContainer}>
             <View style={styles.introCard}>
               <Trophy size={48} color="#FBBF24" />
-              <Text style={styles.introTitle}>Đường Đua Từ Vựng IELTS</Text>
+              <Text style={styles.introTitle}>Paraphrase Sprint</Text>
               <Text style={styles.introDesc}>
-                Chọn nhanh cụm từ đồng nghĩa (Paraphrase) chuẩn xác nhất để tăng tốc vượt qua đối thủ AI về đích!
+                Test your paraphrasing skills in a fast-paced race against an AI opponent! Choose the best paraphrase for the underlined phrase in each sentence. Each correct answer moves your car forward, while mistakes give your AI rival a chance to catch up. Can you reach the finish line first and achieve a high band score?
               </Text>
             </View>
 
@@ -278,7 +278,7 @@ export default function ParaphraseSprint() {
               activeOpacity={0.85}
               onPress={startGame}
             >
-              <Text style={styles.startButtonText}>Bắt đầu đua</Text>
+              <Text style={styles.startButtonText}>Begin</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -332,7 +332,7 @@ export default function ParaphraseSprint() {
             {/* THẺ CÂU HỎI */}
             <View style={styles.questionCard}>
               <Text style={styles.questionPrompt}>
-                Chọn cách diễn đạt (Paraphrase) chuẩn nhất cho cụm từ gạch chân:
+                Choose the best paraphrase for the underlined phrase:
               </Text>
               {renderHighlightedSentence(
                 currentQuestion.sentence,
@@ -409,7 +409,7 @@ export default function ParaphraseSprint() {
                         : styles.feedbackTitleWrong,
                     ]}
                   >
-                    {feedback === 'CORRECT' ? 'Chính xác!' : 'Chưa chính xác'}
+                    {feedback === 'CORRECT' ? 'Correct!' : 'Incorrect'}
                   </Text>
                 </View>
                 <Text style={styles.explanationText}>
@@ -424,8 +424,8 @@ export default function ParaphraseSprint() {
                   >
                     <Text style={styles.nextButtonText}>
                       {currentIdx + 1 < questions.length
-                        ? 'Câu tiếp theo'
-                        : 'Kết thúc'}
+                        ? 'Next Question'
+                        : 'Finish'}
                     </Text>
                   </TouchableOpacity>
                 )}
@@ -454,7 +454,7 @@ export default function ParaphraseSprint() {
                 onPress={startGame}
               >
                 <RefreshCw size={20} color="#FFFFFF" />
-                <Text style={styles.restartButtonText}>Chơi lại</Text>
+                <Text style={styles.restartButtonText}>Play Again</Text>
               </TouchableOpacity>
             </View>
           </View>

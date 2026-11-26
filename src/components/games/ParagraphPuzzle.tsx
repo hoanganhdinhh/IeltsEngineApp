@@ -6,8 +6,8 @@ import {
   StyleSheet,
   ActivityIndicator,
   ScrollView,
-  SafeAreaView,
 } from 'react-native';
+import {SafeAreaView} from 'react-native-safe-area-context';
 import { db } from '../../../firebaseConfig'; // Import trực tiếp biến db từ file firebase.ts
 import { collection, onSnapshot } from 'firebase/firestore';
 
@@ -63,7 +63,7 @@ export const ParagraphPuzzle: React.FC = () => {
       },
       (error) => {
         console.error('Error loading Paragraph Puzzle questions from Firebase:', error);
-        setLoadError('Không thể tải dữ liệu trực tiếp từ Firebase.');
+        setLoadError('Cannot load data from Firebase.');
         setLoading(false);
       }
     );
@@ -112,7 +112,7 @@ export const ParagraphPuzzle: React.FC = () => {
     return (
       <View style={styles.centerContainer}>
         <ActivityIndicator size="large" color="#2563EB" />
-        <Text style={styles.loadingText}>Đang tải bài tập từ Firebase...</Text>
+        <Text style={styles.loadingText}>Loading...</Text>
       </View>
     );
   }
@@ -121,7 +121,7 @@ export const ParagraphPuzzle: React.FC = () => {
     return (
       <View style={styles.centerContainer}>
         <Text style={styles.errorText}>
-          {loadError || 'Không tìm thấy bài tập Paragraph Puzzle nào trên Firebase.'}
+          {loadError || 'Cannot find any Paragraph Puzzle questions.'}
         </Text>
       </View>
     );
@@ -142,13 +142,13 @@ export const ParagraphPuzzle: React.FC = () => {
           </View>
 
           <Text style={styles.topicText}>
-            <Text style={styles.boldText}>Chủ đề: </Text>
+            <Text style={styles.boldText}>Topic: </Text>
             {currentPuzzle.topic}
           </Text>
 
           <View style={styles.structureHintBox}>
             <Text style={styles.structureHintText}>
-              Cấu trúc chuẩn:{' '}
+              Structure:{' '}
               <Text style={styles.structureHighlight}>
                 Topic Sentence → Explanation → Example → Result
               </Text>
@@ -171,7 +171,7 @@ export const ParagraphPuzzle: React.FC = () => {
                 >
                   <View style={styles.sentenceContent}>
                     <View style={styles.sentenceMetaRow}>
-                      <Text style={styles.sentenceOrder}>Câu #{index + 1}</Text>
+                      <Text style={styles.sentenceOrder}>Sentence #{index + 1}</Text>
                       {/* Chỉ hiện nhãn vai trò câu sau khi xếp đúng */}
                       {isSubmitted && isCorrect && (
                         <View style={styles.roleBadge}>
@@ -246,8 +246,8 @@ export const ParagraphPuzzle: React.FC = () => {
                 ]}
               >
                 {isCorrect
-                  ? '🎉 Chính xác! Bạn đã sắp xếp đoạn văn đúng cấu trúc IELTS.'
-                  : '❌ Chưa chính xác. Hãy thử đổi vị trí các câu theo mạch logic nhé!'}
+                  ? '🎉 Correct! You have arranged the paragraph in the correct IELTS structure.'
+                  : '❌ Not quite right. Try rearranging the sentences in a logical order!'}
               </Text>
             </View>
           )}

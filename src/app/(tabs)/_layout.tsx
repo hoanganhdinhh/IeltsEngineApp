@@ -73,8 +73,7 @@
 //   },
 // });
 
-import { Icon, Label, NativeTabs } from 'expo-router/native-tabs';
-import { Platform } from 'react-native';
+import { NativeTabs } from 'expo-router/native-tabs';
 
 export default function TabLayout() {
   return (
@@ -88,6 +87,12 @@ export default function TabLayout() {
             selected: { color: '#007AFF', fontSize: 10, fontWeight: '600' },
         }}
     >
+      {/* Tab 1: Dashboard */}
+      <NativeTabs.Trigger name="Dashboard">
+        <NativeTabs.Trigger.Label>Dashboard</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="house" md="home" />
+      </NativeTabs.Trigger>
+
         {/* Tab 1: Writing */}
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Writing</NativeTabs.Trigger.Label>

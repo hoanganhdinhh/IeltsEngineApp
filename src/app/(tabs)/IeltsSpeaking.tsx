@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
+  Pressable,
   View,
   Text,
   TextInput,
@@ -10,6 +11,7 @@ import {
   ActivityIndicator,
   Platform,
 } from 'react-native';
+import type { GestureResponderEvent } from 'react-native';
 import {
   AudioModule,
   RecordingPresets,
@@ -70,6 +72,13 @@ const getFeedbackEntries = (
   );
 };
 
+const formatTime = (seconds: number) => {
+  const safeSeconds = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
+  const minutes = Math.floor(safeSeconds / 60);
+  const remainingSeconds = String(safeSeconds % 60).padStart(2, '0');
+  return `${minutes}:${remainingSeconds}`;
+};
+
 export default function IeltsSpeaking() {
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recorderStatus = useAudioRecorderState(recorder);
@@ -77,6 +86,7 @@ export default function IeltsSpeaking() {
   const playerStatus = useAudioPlayerStatus(player);
   const isRecording = recorderStatus.isRecording;
   const [audioUri, setAudioUri] = useState<string>('');
+  const [progressWidth, setProgressWidth] = useState(0);
 
   const [question, setQuestion] = useState<string>(defaultQuestion);
   const [transcript, setTranscript] = useState<string>('');
@@ -98,7 +108,7 @@ export default function IeltsSpeaking() {
 
       const permission = await AudioModule.requestRecordingPermissionsAsync();
       if (!permission.granted) {
-        setError('Không thể truy cập Micro. Vui lòng cấp quyền ghi âm cho ứng dụng.');
+        setError('Cannot access microphone. Please grant recording permissions.');
         return;
       }
 
@@ -111,12 +121,12 @@ export default function IeltsSpeaking() {
       await recorder.prepareToRecordAsync();
       recorder.record();
     } catch (err) {
-      setError('Không thể khởi động Micro. Vui lòng kiểm tra quyền truy cập.');
+      setError('Cannot start recording. Please check your permissions.');
       console.error('Can not access microphone:', err);
     }
   };
 
-  // --- Dừng ghi âm ---
+  // --- Stop recording ---
   const stopRecording = async () => {
     if (!isRecording) return;
 
@@ -131,17 +141,17 @@ export default function IeltsSpeaking() {
       if (uri) {
         setAudioUri(uri);
       } else {
-        setError('Không thể lưu bản ghi âm. Vui lòng thử ghi âm lại.');
+        setError('Cannot save the recorded audio. Please try recording again.');
       }
     } catch (err) {
-      setError('Không thể dừng hoặc lưu bản ghi âm.');
+      setError('Cannot stop or save the recording.');
       console.error('Error stopping recording:', err);
     }
   };
 
   // --- Phát lại / Tạm dừng đoạn ghi âm ---
   const handlePlayPause = async () => {
-    if (!audioUri) return;
+    if (!audioUri || !playerStatus.isLoaded) return;
 
     try {
       if (playerStatus.playing) {
@@ -159,14 +169,29 @@ export default function IeltsSpeaking() {
       player.play();
     } catch (err) {
       console.error('Error playing audio:', err);
-      setError('Không thể phát lại file ghi âm.');
+      setError('Error playing audio.');
     }
+  };
+
+  const handleSeek = (event: GestureResponderEvent) => {
+    if (!playerStatus.isLoaded || playerStatus.duration <= 0 || progressWidth <= 0) {
+      return;
+    }
+
+    const progress = Math.max(
+      0,
+      Math.min(event.nativeEvent.locationX / progressWidth, 1)
+    );
+    void player.seekTo(progress * playerStatus.duration).catch((err: unknown) => {
+      setError('Could not seek in the recording.');
+      console.error('Error seeking audio:', err);
+    });
   };
 
   // --- Gửi file âm thanh lên Backend API để chấm điểm AI ---
   const handleEvaluate = async () => {
     if (!audioUri || !question.trim()) {
-      setError('Vui lòng nhập câu hỏi và ghi âm trước khi chấm điểm.');
+      setError('Please provide a question and record your response before scoring.');
       return;
     }
 
@@ -213,9 +238,9 @@ export default function IeltsSpeaking() {
       const message = isAxiosError<{ error?: string }>(err)
         ? err.response?.data?.error ??
           (err.request
-            ? 'Không thể kết nối tới Speaking API. Hãy kiểm tra server hoặc địa chỉ IP.'
-            : 'Không thể gửi bản ghi âm. Vui lòng thử lại.')
-        : 'Đã xảy ra lỗi khi chấm điểm. Vui lòng thử lại.';
+            ? 'Cannot connect to Speaking API. Please check the server or IP address.'
+            : 'Cannot send the recorded audio. Please try again.')
+        : 'An error occurred while scoring. Please try again.';
       setError(message);
       console.error('Error when evaluating:', err);
     } finally {
@@ -225,6 +250,10 @@ export default function IeltsSpeaking() {
 
   const scoreEntries = getScoreEntries(evaluation?.criteria_scores);
   const feedbackEntries = getFeedbackEntries(evaluation?.feedback);
+  const playbackProgress =
+    playerStatus.duration > 0
+      ? Math.max(0, Math.min(playerStatus.currentTime / playerStatus.duration, 1))
+      : 0;
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -236,7 +265,7 @@ export default function IeltsSpeaking() {
               <Text style={styles.eyebrow}>IELTS SPEAKING</Text>
               <Text style={styles.title}>Practice Speaking with AI</Text>
               <Text style={styles.subtitle}>
-                Nhập câu hỏi IELTS Speaking, ghi âm câu trả lời và nhận chấm điểm chi tiết theo tiêu chí IELTS.
+                Typing the question, recording your response, and receiving detailed feedback based on the IELTS speaking criteria.
               </Text>
             </View>
             <View style={styles.heroBadge}>
@@ -250,7 +279,7 @@ export default function IeltsSpeaking() {
             <TextInput
               value={question}
               onChangeText={setQuestion}
-              placeholder="Nhập câu hỏi IELTS Speaking tại đây..."
+              placeholder="Typing the question, recording your response, and receiving detailed feedback based on the IELTS speaking criteria."
               placeholderTextColor="#94A3B8"
               multiline
               numberOfLines={3}
@@ -258,7 +287,7 @@ export default function IeltsSpeaking() {
               style={styles.questionInput}
             />
             <Text style={styles.hint}>
-              Ví dụ: Describe a skill you would like to learn.
+              Example: Describe a skill you would like to learn.
             </Text>
 
             {/* RECORDER CARD */}
@@ -271,13 +300,13 @@ export default function IeltsSpeaking() {
                   ]}
                 />
                 <Text style={styles.statusText}>
-                  {isRecording ? 'Đang ghi âm...' : 'Sẵn sàng ghi âm'}
+                  {isRecording ? 'Recording...' : 'Ready to record'}
                 </Text>
               </View>
 
               <Text style={styles.currentQuestion}>
-                <Text style={styles.boldText}>Câu hỏi: </Text>
-                {question || 'Chưa nhập câu hỏi'}
+                <Text style={styles.boldText}>Question: </Text>
+                {question || 'No question provided yet.'}
               </Text>
 
               {!isRecording ? (
@@ -307,19 +336,57 @@ export default function IeltsSpeaking() {
             {audioUri !== '' && (
               <View style={styles.audioCard}>
                 <View style={styles.audioHeader}>
-                  <Text style={styles.audioTitle}>Bản ghi âm của bạn</Text>
-                  <Text style={styles.audioHint}>Nghe lại trước khi nộp</Text>
+                  <Text style={styles.audioTitle}>Your Recording</Text>
+                  <Text style={styles.audioHint}>Listen again before submitting</Text>
                 </View>
 
                 <TouchableOpacity
                   onPress={handlePlayPause}
+                  disabled={!playerStatus.isLoaded}
                   activeOpacity={0.8}
-                  style={styles.playButton}
+                  style={[
+                    styles.playButton,
+                    !playerStatus.isLoaded && styles.buttonDisabled,
+                  ]}
                 >
                   <Text style={styles.playButtonText}>
-                    {playerStatus.playing ? '⏸ Tạm dừng phát' : '▶️ Nghe lại bản ghi'}
+                    {!playerStatus.isLoaded
+                      ? 'Preparing recording...'
+                      : playerStatus.playing
+                        ? '⏸ Pause'
+                        : '▶️ Play recording'}
                   </Text>
                 </TouchableOpacity>
+
+                <View style={styles.progressSection}>
+                  <Pressable
+                    accessibilityRole="adjustable"
+                    accessibilityLabel="Audio playback progress"
+                    disabled={!playerStatus.isLoaded || playerStatus.duration <= 0}
+                    onLayout={(event) =>
+                      setProgressWidth(event.nativeEvent.layout.width)
+                    }
+                    onPress={handleSeek}
+                    style={styles.progressTouchTarget}
+                  >
+                    <View style={styles.progressTrack}>
+                      <View
+                        style={[
+                          styles.progressFill,
+                          { width: `${playbackProgress * 100}%` },
+                        ]}
+                      />
+                    </View>
+                  </Pressable>
+                  <View style={styles.playbackTimes}>
+                    <Text style={styles.playbackTime}>
+                      {formatTime(playerStatus.currentTime)}
+                    </Text>
+                    <Text style={styles.playbackTime}>
+                      {formatTime(playerStatus.duration)}
+                    </Text>
+                  </View>
+                </View>
 
                 <TouchableOpacity
                   onPress={handleEvaluate}
@@ -333,10 +400,10 @@ export default function IeltsSpeaking() {
                   {loading ? (
                     <View style={styles.loadingRow}>
                       <ActivityIndicator color="#FFFFFF" />
-                      <Text style={styles.evaluateButtonText}>Đang chấm điểm...</Text>
+                      <Text style={styles.evaluateButtonText}>Scoring...</Text>
                     </View>
                   ) : (
-                    <Text style={styles.evaluateButtonText}>Chấm điểm với AI</Text>
+                    <Text style={styles.evaluateButtonText}>Score</Text>
                   )}
                 </TouchableOpacity>
               </View>
@@ -581,6 +648,33 @@ const styles = StyleSheet.create({
                     color: '#3730A3',
                     fontSize: 14,
                     fontWeight: '700',
+                    },
+                    progressSection: {
+                    gap: 4,
+                    },
+                    progressTouchTarget: {
+                    height: 24,
+                    justifyContent: 'center',
+                    },
+                    progressTrack: {
+                    height: 5,
+                    borderRadius: 3,
+                    backgroundColor: '#CBD5E1',
+                    overflow: 'hidden',
+                    },
+                    progressFill: {
+                    height: '100%',
+                    borderRadius: 3,
+                    backgroundColor: '#4F46E5',
+                    },
+                    playbackTimes: {
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    },
+                    playbackTime: {
+                    fontSize: 12,
+                    color: '#64748B',
+                    fontVariant: ['tabular-nums'],
                     },
                     evaluateButton: {
                     backgroundColor: '#059669',

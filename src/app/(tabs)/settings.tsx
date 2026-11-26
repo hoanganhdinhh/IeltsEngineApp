@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -9,14 +9,22 @@ import {
   ActivityIndicator,
   ScrollView,
   KeyboardAvoidingView,
+  Linking,
+  Modal,
   Platform,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   updateProfile,
   updatePassword,
   signOut,
 } from 'firebase/auth';
 import { auth } from '../../../firebaseConfig';
+
+type AppLanguage = 'en' | 'vi';
+
+const LANGUAGE_STORAGE_KEY = '@ieltsfinal/settings-language';
 
 export default function SettingsScreen() {
   const user = auth.currentUser;
@@ -27,6 +35,64 @@ export default function SettingsScreen() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
+  const [language, setLanguage] = useState<AppLanguage>('en');
+  const [languageReady, setLanguageReady] = useState(false);
+  const [savingLanguage, setSavingLanguage] = useState(false);
+  const [languagePickerVisible, setLanguagePickerVisible] = useState(false);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadLanguage = async () => {
+      try {
+        const savedLanguage = await AsyncStorage.getItem(LANGUAGE_STORAGE_KEY);
+        if (isMounted && (savedLanguage === 'en' || savedLanguage === 'vi')) {
+          setLanguage(savedLanguage);
+        }
+      } catch (error) {
+        console.error('Error loading language preference:', error);
+        Alert.alert('Error', 'Could not load your language preference.');
+      } finally {
+        if (isMounted) {
+          setLanguageReady(true);
+        }
+      }
+    };
+
+    void loadLanguage();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const handleSelectLanguage = async (selectedLanguage: AppLanguage) => {
+    setSavingLanguage(true);
+    try {
+      await AsyncStorage.setItem(LANGUAGE_STORAGE_KEY, selectedLanguage);
+      setLanguage(selectedLanguage);
+      setLanguagePickerVisible(false);
+    } catch (error) {
+      console.error('Error saving language preference:', error);
+      Alert.alert('Error', 'Could not save your language preference.');
+    } finally {
+      setSavingLanguage(false);
+    }
+  };
+
+  const handleOpenSystemSettings = async () => {
+    if (Platform.OS === 'web') {
+      Alert.alert('Unavailable', 'System app settings are available on a mobile device.');
+      return;
+    }
+
+    try {
+      await Linking.openSettings();
+    } catch (error) {
+      console.error('Error opening system settings:', error);
+      Alert.alert('Error', 'Could not open this app’s system settings.');
+    }
+  };
 
   // 1. Cập nhật tên hiển thị trên Firebase
   const handleUpdateProfile = async () => {
@@ -35,9 +101,15 @@ export default function SettingsScreen() {
       return;
     }
 
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+      Alert.alert('Session expired', 'Please sign in again to update your profile.');
+      return;
+    }
+
     setSavingProfile(true);
     try {
-      await updateProfile(auth.currentUser, {
+      await updateProfile(currentUser, {
         displayName: displayName.trim(),
       });
       Alert.alert('Success', 'Account information has been updated.');
@@ -61,15 +133,29 @@ export default function SettingsScreen() {
       return;
     }
 
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+      Alert.alert('Session expired', 'Please sign in again to change your password.');
+      return;
+    }
+
     setSavingPassword(true);
     try {
-      await updatePassword(auth.currentUser, newPassword);
+      await updatePassword(currentUser, newPassword);
       setNewPassword('');
       setConfirmPassword('');
       Alert.alert('Success', 'New password has been set.');
     } catch (error) {
       console.error('Error changing password:', error);
-      if (error.code === 'auth/requires-recent-login') {
+      const errorCode =
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        typeof error.code === 'string'
+          ? error.code
+          : null;
+
+      if (errorCode === 'auth/requires-recent-login') {
         Alert.alert(
           'Security Notice',
           'For security reasons, you need to sign out and sign in again before changing your password.'
@@ -94,6 +180,7 @@ export default function SettingsScreen() {
             await signOut(auth);
             // RootLayout sẽ tự động chuyển hướng về màn hình /login
           } catch (error) {
+            console.error('Error logging out:', error);
             Alert.alert('Error', 'Could not logout at this time.');
           }
         },
@@ -101,55 +188,84 @@ export default function SettingsScreen() {
     ]);
   };
 
-  // Lấy chữ cái đầu của tên để làm Avatar mặc định
-  const avatarLetter = (displayName || user?.email || 'U').charAt(0).toUpperCase();
+  const avatarLetter = (displayName.trim() || user?.email || 'U').charAt(0).toUpperCase();
 
   return (
+    <SafeAreaView style={styles.screen}>
     <KeyboardAvoidingView
-      style={{ flex: 1 }}
+      style={styles.screen}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 60 }}>
-        <Text style={styles.header}>Settings</Text>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.pageHeader}>
+          {/* <Text style={styles.eyebrow}>YOUR ACCOUNT</Text> */}
+          <Text style={styles.header}>Settings</Text>
+          {/* <Text style={styles.subtitle}>Manage your profile and account security.</Text> */}
+        </View>
 
-        {/* Thẻ thông tin tổng quan (Avatar + Email) */}
-        <View style={styles.profileHeaderCard}>
-          <View style={styles.avatarCircle}>
-            <Text style={styles.avatarText}>{avatarLetter}</Text>
+        <View style={styles.profileCard}>
+          <View style={styles.profileTopRow}>
+            <View style={styles.avatarCircle}>
+              <Text style={styles.avatarText}>{avatarLetter}</Text>
+            </View>
+            <View style={styles.profileInfo}>
+              <Text style={styles.userNameText} numberOfLines={1}>
+                {displayName.trim() || 'Welcome back'}
+              </Text>
+              <Text style={styles.userEmailText} numberOfLines={1}>
+                {user?.email || 'No email address'}
+              </Text>
+            </View>
           </View>
-          <View style={styles.profileInfo}>
-            <Text style={styles.userNameText}>
-              {displayName || 'No Name'}
-            </Text>
-            <Text style={styles.userEmailText}>{user?.email}</Text>
-            <Text style={styles.userIdText}>UID: {user?.uid?.slice(0, 10)}...</Text>
+
+          <View style={styles.profileFooter}>
+            <View style={styles.statusDot} />
+            <Text style={styles.statusText}>IELTS LEARNER</Text>
+            <Text style={styles.userIdText}>ID {user?.uid?.slice(0, 8) || '—'}</Text>
           </View>
         </View>
 
-        {/* Khu vực 1: Chỉnh sửa thông tin cá nhân */}
         <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>Personal Information</Text>
+          <View style={styles.sectionHeading}>
+            <View style={styles.sectionNumber}>
+              <Text style={styles.sectionNumberText}>01</Text>
+            </View>
+            <View style={styles.sectionHeadingText}>
+              <Text style={styles.sectionTitle}>Personal information</Text>
+              <Text style={styles.sectionDescription}>Keep your profile up to date.</Text>
+            </View>
+          </View>
 
-          <Text style={styles.label}>Email (Can not be changed)</Text>
+          <Text style={styles.label}>EMAIL ADDRESS</Text>
           <TextInput
             style={[styles.input, styles.disabledInput]}
-            value={user?.email || ''}
+            value={user?.email || 'No email address'}
             editable={false}
+            accessibilityLabel="Email address"
           />
 
-          <Text style={styles.label}>Full Name</Text>
+          <Text style={styles.label}>FULL NAME</Text>
           <TextInput
             style={styles.input}
             placeholder="Enter your full name"
             placeholderTextColor="#94a3b8"
             value={displayName}
             onChangeText={setDisplayName}
+            autoCapitalize="words"
+            returnKeyType="done"
+            accessibilityLabel="Full name"
           />
 
           <TouchableOpacity
             style={[styles.primaryBtn, savingProfile && styles.btnDisabled]}
             onPress={handleUpdateProfile}
             disabled={savingProfile}
+            activeOpacity={0.85}
           >
             {savingProfile ? (
               <ActivityIndicator color="#fff" />
@@ -159,11 +275,18 @@ export default function SettingsScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Khu vực 2: Đổi mật khẩu */}
         <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>Change Password</Text>
+          <View style={styles.sectionHeading}>
+            <View style={[styles.sectionNumber, styles.securityNumber]}>
+              <Text style={[styles.sectionNumberText, styles.securityNumberText]}>02</Text>
+            </View>
+            <View style={styles.sectionHeadingText}>
+              <Text style={styles.sectionTitle}>Change password</Text>
+              <Text style={styles.sectionDescription}>Use at least 8 characters.</Text>
+            </View>
+          </View>
 
-          <Text style={styles.label}>Password</Text>
+          <Text style={styles.label}>NEW PASSWORD</Text>
           <TextInput
             style={styles.input}
             placeholder="Enter new password"
@@ -171,170 +294,576 @@ export default function SettingsScreen() {
             secureTextEntry
             value={newPassword}
             onChangeText={setNewPassword}
+            textContentType="newPassword"
+            autoCapitalize="none"
+            accessibilityLabel="New password"
           />
 
-          <Text style={styles.label}>Confirm Password</Text>
+          <Text style={styles.label}>CONFIRM NEW PASSWORD</Text>
           <TextInput
             style={styles.input}
-            placeholder="Enter new password again"
+            placeholder="Re-enter your new password"
             placeholderTextColor="#94a3b8"
             secureTextEntry
             value={confirmPassword}
             onChangeText={setConfirmPassword}
+            textContentType="newPassword"
+            autoCapitalize="none"
+            accessibilityLabel="Confirm new password"
           />
 
           <TouchableOpacity
             style={[styles.secondaryBtn, savingPassword && styles.btnDisabled]}
             onPress={handleChangePassword}
             disabled={savingPassword}
+            activeOpacity={0.85}
           >
             {savingPassword ? (
-              <ActivityIndicator color="#2563eb" />
+              <ActivityIndicator color="#17466a" />
             ) : (
               <Text style={styles.secondaryBtnText}>Update Password</Text>
             )}
           </TouchableOpacity>
         </View>
 
-        {/* Khu vực 3: Nút Đăng xuất */}
-        <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
-          <Text style={styles.logoutBtnText}>Logout</Text>
+        <View style={styles.sectionCard}>
+          <View style={styles.sectionHeading}>
+            <View style={[styles.sectionNumber, styles.preferenceNumber]}>
+              <Text style={[styles.sectionNumberText, styles.preferenceNumberText]}>03</Text>
+            </View>
+            <View style={styles.sectionHeadingText}>
+              <Text style={styles.sectionTitle}>App preferences</Text>
+              <Text style={styles.sectionDescription}>Personalize your app experience.</Text>
+            </View>
+          </View>
+
+          <TouchableOpacity
+            style={styles.menuRow}
+            onPress={() => setLanguagePickerVisible(true)}
+            disabled={!languageReady || savingLanguage}
+            activeOpacity={0.75}
+            accessibilityRole="button"
+          >
+            <View style={styles.menuBadge}>
+              <Text style={styles.menuBadgeText}>
+                {languageReady ? language.toUpperCase() : '…'}
+              </Text>
+            </View>
+            <View style={styles.menuCopy}>
+              <Text style={styles.menuTitle}>Language</Text>
+              <Text style={styles.menuSubtitle}>Choose your preferred language</Text>
+            </View>
+            <Text style={styles.menuValue}>
+              {languageReady ? (language === 'vi' ? 'Tiếng Việt' : 'English') : 'Loading'}
+            </Text>
+            <Text style={styles.menuChevron}>›</Text>
+          </TouchableOpacity>
+
+          <View style={styles.menuDivider} />
+          <View style={[styles.menuRow, styles.unavailableMenuRow]}>
+            <View style={[styles.menuBadge, styles.legalBadge]}>
+              <Text style={[styles.menuBadgeText, styles.legalBadgeText]}>P</Text>
+            </View>
+            <View style={styles.menuCopy}>
+              <Text style={styles.menuTitle}>Privacy Policy</Text>
+              <Text style={styles.menuSubtitle}>Official link not added yet</Text>
+            </View>
+            <Text style={styles.pendingLabel}>COMING SOON</Text>
+          </View>
+
+          <View style={styles.menuDivider} />
+          <View style={[styles.menuRow, styles.unavailableMenuRow]}>
+            <View style={[styles.menuBadge, styles.legalBadge]}>
+              <Text style={[styles.menuBadgeText, styles.legalBadgeText]}>T</Text>
+            </View>
+            <View style={styles.menuCopy}>
+              <Text style={styles.menuTitle}>Terms of Service</Text>
+              <Text style={styles.menuSubtitle}>Official link not added yet</Text>
+            </View>
+            <Text style={styles.pendingLabel}>COMING SOON</Text>
+          </View>
+
+          <View style={styles.menuDivider} />
+          <TouchableOpacity
+            style={styles.menuRow}
+            onPress={handleOpenSystemSettings}
+            activeOpacity={0.75}
+            accessibilityRole="button"
+          >
+            <View style={[styles.menuBadge, styles.systemBadge]}>
+              <Text style={[styles.menuBadgeText, styles.systemBadgeText]}>OS</Text>
+            </View>
+            <View style={styles.menuCopy}>
+              <Text style={styles.menuTitle}>System Settings</Text>
+              <Text style={styles.menuSubtitle}>Open device permissions and app controls</Text>
+            </View>
+            <Text style={styles.menuChevron}>›</Text>
+          </TouchableOpacity>
+        </View>
+
+        <TouchableOpacity
+          style={styles.logoutBtn}
+          onPress={handleLogout}
+          activeOpacity={0.8}
+          accessibilityRole="button"
+        >
+          <Text style={styles.logoutBtnText}>Log out</Text>
         </TouchableOpacity>
+        <Text style={styles.footerText}>Your learning journey, at your pace.</Text>
+
+        <Modal
+          visible={languagePickerVisible}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setLanguagePickerVisible(false)}
+        >
+          <View style={styles.modalOverlay}>
+            <TouchableOpacity
+              style={StyleSheet.absoluteFill}
+              onPress={() => setLanguagePickerVisible(false)}
+              activeOpacity={1}
+              accessibilityLabel="Close language selection"
+            />
+            <View style={styles.languageModal}>
+              <Text style={styles.modalTitle}>Choose language</Text>
+              <Text style={styles.modalDescription}>
+                Your preference will be saved on this device.
+              </Text>
+
+              {(['en', 'vi'] as const).map((option) => (
+                <TouchableOpacity
+                  key={option}
+                  style={[
+                    styles.languageOption,
+                    language === option && styles.selectedLanguageOption,
+                  ]}
+                  onPress={() => void handleSelectLanguage(option)}
+                  disabled={savingLanguage}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: language === option, disabled: savingLanguage }}
+                >
+                  <View
+                    style={[
+                      styles.languageOptionBadge,
+                      language === option && styles.selectedLanguageOptionBadge,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.languageOptionBadgeText,
+                        language === option && styles.selectedLanguageOptionBadgeText,
+                      ]}
+                    >
+                      {option.toUpperCase()}
+                    </Text>
+                  </View>
+                  <Text
+                    style={[
+                      styles.languageOptionText,
+                      language === option && styles.selectedLanguageOptionText,
+                    ]}
+                  >
+                    {option === 'vi' ? 'Tiếng Việt' : 'English'}
+                  </Text>
+                  {savingLanguage && language !== option ? (
+                    <ActivityIndicator size="small" color="#17466a" />
+                  ) : (
+                    <Text style={styles.languageCheck}>
+                      {language === option ? '✓' : ''}
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        </Modal>
       </ScrollView>
     </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: '#f3f6fa',
+  },
   container: {
     flex: 1,
-    backgroundColor: '#f1f5f9',
-    paddingHorizontal: 16,
-    paddingTop: 55,
+  },
+  content: {
+    paddingHorizontal: 20,
+    paddingTop: 22,
+    paddingBottom: 38,
+  },
+  pageHeader: {
+    marginBottom: 20,
+  },
+  eyebrow: {
+    color: '#52738d',
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.5,
+    marginBottom: 5,
   },
   header: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#0f172a',
-    marginBottom: 16,
-    textAlign: 'center',
+    fontSize: 30,
+    fontWeight: '800',
+    color: '#122b40',
+    letterSpacing: -0.5,
   },
-  profileHeaderCard: {
+  subtitle: {
+    marginTop: 5,
+    color: '#718296',
+    fontSize: 14,
+  },
+  profileCard: {
+    backgroundColor: '#173e5a',
+    padding: 18,
+    borderRadius: 20,
+    marginBottom: 18,
+    shadowColor: '#163750',
+    shadowOffset: { width: 0, height: 7 },
+    shadowOpacity: 0.13,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  profileTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#ffffff',
-    padding: 16,
-    borderRadius: 12,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
   },
   avatarCircle: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: '#2563eb',
+    width: 58,
+    height: 58,
+    borderRadius: 20,
+    backgroundColor: '#d9edf7',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 14,
   },
   avatarText: {
-    fontSize: 26,
-    fontWeight: 'bold',
-    color: '#ffffff',
+    fontSize: 25,
+    fontWeight: '800',
+    color: '#17466a',
   },
   profileInfo: {
     flex: 1,
   },
   userNameText: {
     fontSize: 18,
-    fontWeight: 'bold',
-    color: '#0f172a',
-    marginBottom: 2,
+    fontWeight: '700',
+    color: '#ffffff',
+    marginBottom: 4,
   },
   userEmailText: {
     fontSize: 14,
-    color: '#475569',
-    marginBottom: 2,
+    color: '#c4d5e0',
+  },
+  profileFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.16)',
+    marginTop: 16,
+    paddingTop: 13,
+  },
+  statusDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: '#73d6b3',
+    marginRight: 7,
+  },
+  statusText: {
+    color: '#d4e4ed',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1,
   },
   userIdText: {
-    fontSize: 12,
-    color: '#94a3b8',
+    color: '#a9c1d0',
+    fontSize: 11,
+    marginLeft: 'auto',
   },
   sectionCard: {
     backgroundColor: '#ffffff',
-    padding: 16,
-    borderRadius: 12,
-    marginBottom: 16,
+    padding: 18,
+    borderRadius: 18,
+    marginBottom: 15,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#e7edf2',
+    shadowColor: '#173e5a',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 1,
+  },
+  sectionHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 19,
+  },
+  sectionNumber: {
+    width: 38,
+    height: 38,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#e9f2f8',
+    marginRight: 11,
+  },
+  sectionNumberText: {
+    color: '#17466a',
+    fontWeight: '800',
+    fontSize: 12,
+  },
+  securityNumber: {
+    backgroundColor: '#e9f5f1',
+  },
+  securityNumberText: {
+    color: '#28745f',
+  },
+  preferenceNumber: {
+    backgroundColor: '#f5f0e5',
+  },
+  preferenceNumberText: {
+    color: '#93713c',
+  },
+  sectionHeadingText: {
+    flex: 1,
   },
   sectionTitle: {
     fontSize: 16,
-    fontWeight: 'bold',
-    color: '#1e293b',
-    marginBottom: 12,
+    fontWeight: '700',
+    color: '#18364e',
+  },
+  sectionDescription: {
+    color: '#8291a0',
+    fontSize: 12,
+    marginTop: 3,
+  },
+  menuRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 58,
+    paddingVertical: 8,
+  },
+  unavailableMenuRow: {
+    opacity: 0.62,
+  },
+  menuBadge: {
+    width: 38,
+    height: 38,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#e9f2f8',
+    marginRight: 11,
+  },
+  menuBadgeText: {
+    color: '#17466a',
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  legalBadge: {
+    backgroundColor: '#f3eef8',
+  },
+  legalBadgeText: {
+    color: '#73558c',
+  },
+  systemBadge: {
+    backgroundColor: '#e9f5f1',
+  },
+  systemBadgeText: {
+    color: '#28745f',
+  },
+  menuCopy: {
+    flex: 1,
+    marginRight: 6,
+  },
+  menuTitle: {
+    color: '#18364e',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  menuSubtitle: {
+    color: '#8291a0',
+    fontSize: 10,
+    marginTop: 3,
+  },
+  menuValue: {
+    color: '#52738d',
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  menuChevron: {
+    color: '#98a7b3',
+    fontSize: 24,
+    marginLeft: 8,
+    marginTop: -3,
+  },
+  pendingLabel: {
+    color: '#977d59',
+    fontSize: 8,
+    fontWeight: '800',
+    letterSpacing: 0.4,
+  },
+  menuDivider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: '#e9eef2',
+    marginLeft: 49,
+  },
+  modalOverlay: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+    backgroundColor: 'rgba(13, 35, 51, 0.48)',
+  },
+  languageModal: {
+    width: '100%',
+    maxWidth: 400,
+    backgroundColor: '#ffffff',
+    borderRadius: 22,
+    padding: 20,
+    shadowColor: '#102d42',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.2,
+    shadowRadius: 18,
+    elevation: 8,
+  },
+  modalTitle: {
+    color: '#18364e',
+    fontSize: 20,
+    fontWeight: '800',
+  },
+  modalDescription: {
+    color: '#8291a0',
+    fontSize: 12,
+    marginTop: 5,
+    marginBottom: 8,
+  },
+  languageOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 10,
+    marginTop: 8,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#edf1f4',
+    backgroundColor: '#f8fafb',
+  },
+  selectedLanguageOption: {
+    borderColor: '#bad1e0',
+    backgroundColor: '#edf5fa',
+  },
+  languageOptionBadge: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#e9eef2',
+    marginRight: 11,
+  },
+  selectedLanguageOptionBadge: {
+    backgroundColor: '#d8eaf4',
+  },
+  languageOptionBadgeText: {
+    color: '#718296',
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  selectedLanguageOptionBadgeText: {
+    color: '#17466a',
+  },
+  languageOptionText: {
+    flex: 1,
+    color: '#42586a',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  selectedLanguageOptionText: {
+    color: '#17466a',
+    fontWeight: '700',
+  },
+  languageCheck: {
+    color: '#28745f',
+    fontSize: 18,
+    fontWeight: '800',
+    minWidth: 18,
+    textAlign: 'center',
   },
   label: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#475569',
-    marginBottom: 6,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.8,
+    color: '#738393',
+    marginBottom: 7,
   },
   input: {
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#f7f9fb',
     borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 15,
-    color: '#0f172a',
-    marginBottom: 14,
+    borderColor: '#e4eaf0',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    fontSize: 14,
+    color: '#18364e',
+    marginBottom: 16,
   },
   disabledInput: {
-    backgroundColor: '#e2e8f0',
-    color: '#64748b',
+    backgroundColor: '#f0f3f6',
+    color: '#81909e',
+    borderColor: '#edf0f3',
   },
   primaryBtn: {
-    backgroundColor: '#2563eb',
-    paddingVertical: 13,
-    borderRadius: 8,
+    backgroundColor: '#17466a',
+    paddingVertical: 14,
+    borderRadius: 12,
     alignItems: 'center',
+    marginTop: 1,
   },
   primaryBtnText: {
     color: '#ffffff',
-    fontWeight: 'bold',
-    fontSize: 15,
+    fontWeight: '700',
+    fontSize: 14,
   },
   secondaryBtn: {
-    backgroundColor: '#eff6ff',
+    backgroundColor: '#edf6f3',
     borderWidth: 1,
-    borderColor: '#bfdbfe',
-    paddingVertical: 13,
-    borderRadius: 8,
+    borderColor: '#d7ebe4',
+    paddingVertical: 14,
+    borderRadius: 12,
     alignItems: 'center',
   },
   secondaryBtnText: {
-    color: '#2563eb',
-    fontWeight: 'bold',
-    fontSize: 15,
+    color: '#28745f',
+    fontWeight: '700',
+    fontSize: 14,
   },
   btnDisabled: {
     opacity: 0.6,
   },
   logoutBtn: {
-    backgroundColor: '#fee2e2',
-    borderWidth: 1,
-    borderColor: '#fecaca',
-    paddingVertical: 15,
-    borderRadius: 10,
+    backgroundColor: '#ffffff',
+    borderWidth: 1.2,
+    borderColor: '#f0d7d4',
+    paddingVertical: 14,
+    borderRadius: 14,
     alignItems: 'center',
-    marginTop: 4,
+    marginTop: 2,
   },
   logoutBtnText: {
-    color: '#dc2626',
-    fontWeight: 'bold',
-    fontSize: 16,
+    color: '#bd5048',
+    fontWeight: '700',
+    fontSize: 14,
+  },
+  footerText: {
+    color: '#97a4b0',
+    fontSize: 11,
+    textAlign: 'center',
+    marginTop: 17,
   },
 });

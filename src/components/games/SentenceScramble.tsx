@@ -7,8 +7,8 @@ import {
   ActivityIndicator,
   Alert,
   ScrollView,
-  SafeAreaView,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { db } from '../../../firebaseConfig'; // Import trực tiếp biến db từ file cấu hình Firebase của bạn
 import { collection, getDocs, onSnapshot } from 'firebase/firestore';
 import { CheckCircle, AlertCircle, RefreshCw, Award } from 'lucide-react-native';
@@ -72,7 +72,7 @@ export default function SentenceScramble() {
       },
       (err) => {
         console.error('Lỗi kết nối trực tiếp Firebase:', err);
-        setLoadError('Không thể lấy dữ liệu trực tiếp từ Firebase. Kiểm tra lại kết nối mạng hoặc Firestore Rules.');
+        setLoadError('Error loading questions from Firebase.');
         setLoading(false);
       }
     );
@@ -143,7 +143,7 @@ export default function SentenceScramble() {
     return (
       <View style={styles.centerContainer}>
         <ActivityIndicator size="large" color="#2563EB" />
-        <Text style={styles.loadingText}>Đang đồng bộ dữ liệu từ Firebase...</Text>
+        <Text style={styles.loadingText}>Loading...</Text>
       </View>
     );
   }
@@ -152,7 +152,7 @@ export default function SentenceScramble() {
     return (
       <View style={styles.centerContainer}>
         <Text style={styles.errorText}>
-          {loadError || 'Chưa có dữ liệu câu hỏi nào trên Firebase.'}
+          {loadError || 'No question data available.'}
         </Text>
       </View>
     );
@@ -165,24 +165,24 @@ export default function SentenceScramble() {
         <View>
           <View style={styles.headerRow}>
             <View style={styles.badge}>
-              <Text style={styles.badgeText}>Chủ đề: {sentenceData.type}</Text>
+              <Text style={styles.badgeText}>Topic: {sentenceData.type}</Text>
             </View>
             <Text style={styles.levelText}>
               Level: {currentLevel + 1}/{questions.length}
             </Text>
           </View>
           <Text style={styles.title}>
-            Chạm vào các từ bên dưới để ghép thành câu hoàn chỉnh.
+            Tap the words below to arrange them into a complete sentence.
           </Text>
         </View>
 
         {/* KHUNG ĐÁP ÁN */}
         <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Câu trả lời của bạn:</Text>
+          <Text style={styles.sectionLabel}>Your Answer:</Text>
           <View style={styles.answerBox}>
             {selectedWords.length === 0 ? (
               <Text style={styles.placeholderText}>
-                Chạm vào các từ bên dưới để xếp vào đây...
+                Tap the words below to arrange them into a complete sentence.
               </Text>
             ) : (
               selectedWords.map((word, index) => (
@@ -200,7 +200,7 @@ export default function SentenceScramble() {
 
         {/* KHO MẢNH GHÉP */}
         <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Các từ gợi ý:</Text>
+          <Text style={styles.sectionLabel}>Choice Pool:</Text>
           <View style={styles.poolBox}>
             {wordsPool.map((word, index) => (
               <TouchableOpacity
@@ -219,7 +219,7 @@ export default function SentenceScramble() {
           {gameStatus === 'correct' && (
             <View style={styles.successBanner}>
               <CheckCircle color="#16A34A" size={24} />
-              <Text style={styles.successText}>Chính xác! Làm tốt lắm.</Text>
+              <Text style={styles.successText}>Correct!</Text>
             </View>
           )}
 
@@ -227,7 +227,7 @@ export default function SentenceScramble() {
             <View style={styles.errorBanner}>
               <AlertCircle color="#DC2626" size={24} />
               <Text style={styles.errorBannerText}>
-                Chưa đúng rồi, hãy thử sắp xếp lại nhé!
+                Incorrect! Try again.
               </Text>
             </View>
           )}
@@ -238,13 +238,13 @@ export default function SentenceScramble() {
               onPress={() => initializeLevel(sentenceData)}
             >
               <RefreshCw color="#475569" size={20} />
-              <Text style={styles.resetButtonText}>Làm lại</Text>
+              <Text style={styles.resetButtonText}>Reset</Text>
             </TouchableOpacity>
 
             {gameStatus === 'correct' ? (
               <TouchableOpacity style={styles.nextButton} onPress={nextLevel}>
                 <Award color="#FFFFFF" size={20} />
-                <Text style={styles.primaryButtonText}>Câu tiếp theo</Text>
+                <Text style={styles.primaryButtonText}>Next Question</Text>
               </TouchableOpacity>
             ) : (
               <TouchableOpacity
@@ -255,7 +255,7 @@ export default function SentenceScramble() {
                 onPress={checkAnswer}
                 disabled={selectedWords.length === 0}
               >
-                <Text style={styles.primaryButtonText}>Kiểm tra</Text>
+                <Text style={styles.primaryButtonText}>Check</Text>
               </TouchableOpacity>
             )}
           </View>

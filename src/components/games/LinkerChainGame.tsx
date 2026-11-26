@@ -6,10 +6,11 @@ import {
   StyleSheet,
   ActivityIndicator,
   ScrollView,
-  SafeAreaView,
   Modal,
   Pressable,
 } from 'react-native';
+import type { ViewStyle } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { db } from '../../../firebaseConfig';
 import { collection, onSnapshot } from 'firebase/firestore';
 
@@ -118,20 +119,24 @@ export default function LinkerChainGame() {
 
   if (loading) {
     return (
-      <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color="#4F46E5" />
-        <Text style={styles.loadingText}>Đang tải câu hỏi từ Firebase...</Text>
-      </View>
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.centerContainer}>
+          <ActivityIndicator size="large" color="#4F46E5" />
+          <Text style={styles.loadingText}>Loading...</Text>
+        </View>
+      </SafeAreaView>
     );
   }
 
   if (loadError || !currentQuestion) {
     return (
-      <View style={styles.centerContainer}>
-        <Text style={styles.errorText}>
-          {loadError || 'Không tìm thấy câu hỏi nào trên Firebase.'}
-        </Text>
-      </View>
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.centerContainer}>
+          <Text style={styles.errorText}>
+            {loadError || 'No question data available.'}
+          </Text>
+        </View>
+      </SafeAreaView>
     );
   }
 
@@ -143,15 +148,15 @@ export default function LinkerChainGame() {
     return (
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.finishedContainer}>
-          <Text style={styles.finishedTitle}>🏆 Game Completed!</Text>
+          <Text style={styles.finishedTitle}>Game Completed!</Text>
           <Text style={styles.finishedSubtitle}>
-            Bạn đã hoàn thành trò chơi Linking Words Chain với tổng điểm:
+            You have completed the Linking Words Chain game with a total score of:
           </Text>
           <Text style={styles.finalScore}>
             {score}/{questionsBank.length}
           </Text>
           <TouchableOpacity style={styles.primaryButton} onPress={handleRestart}>
-            <Text style={styles.primaryButtonText}>Chơi lại</Text>
+            <Text style={styles.primaryButtonText}>Play Again</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -171,14 +176,14 @@ export default function LinkerChainGame() {
           </View>
           <View style={styles.headerRight}>
             <Text style={styles.questionCounter}>
-              Câu hỏi: {currentIdx + 1}/{questionsBank.length}
+              Question: {currentIdx + 1}/{questionsBank.length}
             </Text>
-            <Text style={styles.scoreText}>Điểm: {score}</Text>
+            <Text style={styles.scoreText}>Score: {score}</Text>
           </View>
         </View>
 
         {/* Gợi ý chủ đề */}
-        <Text style={styles.topicText}>Chủ đề: {currentQuestion.topic}</Text>
+        <Text style={styles.topicText}>Topic: {currentQuestion.topic}</Text>
 
         {/* Khung đoạn văn & Ô trống */}
         <View style={styles.contextCard}>
@@ -198,7 +203,7 @@ export default function LinkerChainGame() {
             const parts = sentence.split('_______');
 
             // Xác định màu sắc ô trống theo trạng thái
-            let blankStyle = styles.blankEmpty;
+            let blankStyle: ViewStyle = styles.blankEmpty;
             let blankTextStyle = styles.blankTextEmpty;
 
             if (currentSelection && !isChecked) {
@@ -221,7 +226,7 @@ export default function LinkerChainGame() {
                   style={[styles.blankBox, blankStyle]}
                 >
                   <Text style={[styles.blankTextBase, blankTextStyle]}>
-                    {currentSelection || '-- Chọn từ --'}
+                    {currentSelection || '-- Select a word --'}
                   </Text>
                 </TouchableOpacity>
                 <Text style={styles.paragraphText}>{parts.slice(1).join('_______')}</Text>
@@ -233,12 +238,12 @@ export default function LinkerChainGame() {
         {/* Giải thích chi tiết sau khi nộp bài */}
         {isChecked && (
           <View style={styles.explanationBox}>
-            <Text style={styles.explanationTitle}>💡 Giải thích chi tiết:</Text>
+            <Text style={styles.explanationTitle}>💡 Detailed Explanation:</Text>
             {currentQuestion.explanations.map((exp, i) => (
               <View key={i} style={styles.explanationItem}>
-                <Text style={styles.explanationPos}>Vị trí {i + 1}: </Text>
+                <Text style={styles.explanationPos}>Position {i + 1}: </Text>
                 <Text style={styles.explanationBody}>
-                  Đáp án đúng là{' '}
+                  The correct answer is{' '}
                   <Text style={styles.boldText}>
                     {currentQuestion.correctAnswers[i]}
                   </Text>
@@ -266,15 +271,15 @@ export default function LinkerChainGame() {
                   !isAllFilled && styles.disabledButtonText,
                 ]}
               >
-                Nộp bài
+                Submit
               </Text>
             </TouchableOpacity>
           ) : (
             <TouchableOpacity style={styles.nextButton} onPress={handleNext}>
               <Text style={styles.primaryButtonText}>
                 {currentIdx < questionsBank.length - 1
-                  ? 'Tiếp tục'
-                  : 'Xem kết quả'}
+                  ? 'Continue'
+                  : 'View Results'}
               </Text>
             </TouchableOpacity>
           )}
@@ -294,7 +299,7 @@ export default function LinkerChainGame() {
         >
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>
-              Chọn từ nối cho vị trí {(activeBlankIdx ?? 0) + 1}
+              Select a linking word for position {(activeBlankIdx ?? 0) + 1}
             </Text>
             <View style={styles.optionsList}>
               {currentQuestion.options.map((opt) => {
