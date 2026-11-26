@@ -1,14 +1,45 @@
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { ActivityIndicator, Appearance, StyleSheet, View, useColorScheme } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { auth } from '../../firebaseConfig';
+import { Colors, THEME_STORAGE_KEY } from '../constants/theme';
 
 export default function RootLayout() {
   const router = useRouter();
   const segments = useSegments();
   const [user, setUser] = useState<User | null>(null);
   const [initializing, setInitializing] = useState(true);
+  const isDark = useColorScheme() === 'dark';
+  const theme = Colors[isDark ? 'dark' : 'light'];
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const applySavedTheme = async () => {
+      try {
+        const savedTheme = await AsyncStorage.getItem(THEME_STORAGE_KEY);
+        if (isMounted) {
+          Appearance.setColorScheme(
+            savedTheme === 'light' || savedTheme === 'dark' ? savedTheme : 'auto'
+          );
+        }
+      } catch (error) {
+        console.error('Error loading appearance preference:', error);
+        if (isMounted) {
+          Appearance.setColorScheme('auto');
+        }
+      }
+    };
+
+    void applySavedTheme();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   useEffect(() => {
     return onAuthStateChanged(auth, (currentUser) => {
@@ -33,7 +64,13 @@ export default function RootLayout() {
 
   return (
     <>
-      <Stack screenOptions={{ headerShown: false }}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: theme.background },
+        }}
+      >
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="login" />
         <Stack.Screen name="verifyotp" />
@@ -41,7 +78,13 @@ export default function RootLayout() {
         <Stack.Screen name="games/[id]/index" />
       </Stack>
       {initializing && (
-        <View style={[StyleSheet.absoluteFill, styles.loadingScreen]}>
+        <View
+          style={[
+            StyleSheet.absoluteFill,
+            styles.loadingScreen,
+            { backgroundColor: theme.background },
+          ]}
+        >
           <ActivityIndicator size="large" color="#2563eb" />
         </View>
       )}
@@ -53,7 +96,6 @@ const styles = StyleSheet.create({
   loadingScreen: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#f8fafc',
     elevation: 10,
     zIndex: 10,
   },

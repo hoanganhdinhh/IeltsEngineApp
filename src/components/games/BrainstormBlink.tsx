@@ -1,3 +1,4 @@
+import { useTheme } from '../../hooks/use-theme';
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -29,6 +30,7 @@ interface Topic {
 }
 
 export default function BrainstormBlink() {
+  const theme = useTheme();
   const [topics, setTopics] = useState<Topic[]>([]);
   const [gameState, setGameState] = useState<'START' | 'PLAYING' | 'RESULT'>('START');
   const [currentTopicIndex, setCurrentTopicIndex] = useState<number>(0);
@@ -149,7 +151,7 @@ export default function BrainstormBlink() {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       {/* Header */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>BRAINSTORM BLINK</Text>

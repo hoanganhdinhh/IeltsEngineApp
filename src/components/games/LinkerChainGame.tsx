@@ -1,3 +1,4 @@
+import { useTheme } from '../../hooks/use-theme';
 import React, { useEffect, useState } from 'react';
 import {
   View,
@@ -25,6 +26,7 @@ interface LinkerQuestion {
 }
 
 export default function LinkerChainGame() {
+  const theme = useTheme();
   const [questionsBank, setQuestionsBank] = useState<LinkerQuestion[]>([]);
   const [currentIdx, setCurrentIdx] = useState<number>(0);
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, string>>({});
@@ -119,10 +121,10 @@ export default function LinkerChainGame() {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.centerContainer}>
+      <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+        <View style={[styles.centerContainer, { backgroundColor: theme.background }]}>
           <ActivityIndicator size="large" color="#4F46E5" />
-          <Text style={styles.loadingText}>Loading...</Text>
+          <Text style={[styles.loadingText, { color: theme.textSecondary }]}>Loading...</Text>
         </View>
       </SafeAreaView>
     );
@@ -130,8 +132,8 @@ export default function LinkerChainGame() {
 
   if (loadError || !currentQuestion) {
     return (
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.centerContainer}>
+      <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+        <View style={[styles.centerContainer, { backgroundColor: theme.background }]}>
           <Text style={styles.errorText}>
             {loadError || 'No question data available.'}
           </Text>
@@ -146,10 +148,10 @@ export default function LinkerChainGame() {
   // Màn hình hoàn thành trò chơi
   if (gameFinished) {
     return (
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
         <View style={styles.finishedContainer}>
-          <Text style={styles.finishedTitle}>Game Completed!</Text>
-          <Text style={styles.finishedSubtitle}>
+          <Text style={[styles.finishedTitle, { color: theme.text }]}>Game Completed!</Text>
+          <Text style={[styles.finishedSubtitle, { color: theme.textSecondary }]}>
             You have completed the Linking Words Chain game with a total score of:
           </Text>
           <Text style={styles.finalScore}>
@@ -164,33 +166,43 @@ export default function LinkerChainGame() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.container}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+      <ScrollView
+        style={{ backgroundColor: theme.background }}
+        contentContainerStyle={styles.container}
+      >
         {/* Header */}
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <View style={styles.badge}>
               <Text style={styles.badgeText}>IELTS COHERENCE & COHESION</Text>
             </View>
-            <Text style={styles.title}>Linker Chain</Text>
+            <Text style={[styles.title, { color: theme.text }]}>Linker Chain</Text>
           </View>
           <View style={styles.headerRight}>
-            <Text style={styles.questionCounter}>
+            <Text style={[styles.questionCounter, { color: theme.textSecondary }]}>
               Question: {currentIdx + 1}/{questionsBank.length}
             </Text>
-            <Text style={styles.scoreText}>Score: {score}</Text>
+            <Text style={[styles.scoreText, { color: theme.primary }]}>Score: {score}</Text>
           </View>
         </View>
 
         {/* Gợi ý chủ đề */}
-        <Text style={styles.topicText}>Topic: {currentQuestion.topic}</Text>
+        <Text style={[styles.topicText, { color: theme.textSecondary }]}>
+          Topic: {currentQuestion.topic}
+        </Text>
 
         {/* Khung đoạn văn & Ô trống */}
-        <View style={styles.contextCard}>
+        <View
+          style={[
+            styles.contextCard,
+            { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+          ]}
+        >
           {currentQuestion.sentences.map((sentence, idx) => {
             if (idx === 0) {
               return (
-                <Text key={idx} style={styles.paragraphText}>
+                <Text key={idx} style={[styles.paragraphText, { color: theme.text }]}>
                   {sentence}
                 </Text>
               );
@@ -219,7 +231,7 @@ export default function LinkerChainGame() {
 
             return (
               <View key={idx} style={styles.sentenceRow}>
-                <Text style={styles.paragraphText}>{parts[0]}</Text>
+                <Text style={[styles.paragraphText, { color: theme.text }]}>{parts[0]}</Text>
                 <TouchableOpacity
                   disabled={isChecked}
                   onPress={() => setActiveBlankIdx(blankIdx)}
@@ -229,7 +241,9 @@ export default function LinkerChainGame() {
                     {currentSelection || '-- Select a word --'}
                   </Text>
                 </TouchableOpacity>
-                <Text style={styles.paragraphText}>{parts.slice(1).join('_______')}</Text>
+                <Text style={[styles.paragraphText, { color: theme.text }]}>
+                  {parts.slice(1).join('_______')}
+                </Text>
               </View>
             );
           })}
@@ -237,14 +251,18 @@ export default function LinkerChainGame() {
 
         {/* Giải thích chi tiết sau khi nộp bài */}
         {isChecked && (
-          <View style={styles.explanationBox}>
-            <Text style={styles.explanationTitle}>💡 Detailed Explanation:</Text>
+          <View
+            style={[styles.explanationBox, { backgroundColor: theme.backgroundSelected }]}
+          >
+            <Text style={[styles.explanationTitle, { color: theme.text }]}>💡 Detailed Explanation:</Text>
             {currentQuestion.explanations.map((exp, i) => (
               <View key={i} style={styles.explanationItem}>
-                <Text style={styles.explanationPos}>Position {i + 1}: </Text>
-                <Text style={styles.explanationBody}>
+                <Text style={[styles.explanationPos, { color: theme.primary }]}>
+                  Position {i + 1}:{' '}
+                </Text>
+                <Text style={[styles.explanationBody, { color: theme.textSecondary }]}>
                   The correct answer is{' '}
-                  <Text style={styles.boldText}>
+                  <Text style={[styles.boldText, { color: theme.text }]}>
                     {currentQuestion.correctAnswers[i]}
                   </Text>
                   . {exp}
@@ -297,8 +315,13 @@ export default function LinkerChainGame() {
           style={styles.modalBackdrop}
           onPress={() => setActiveBlankIdx(null)}
         >
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>
+          <View
+            style={[
+              styles.modalContent,
+              { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+            ]}
+          >
+            <Text style={[styles.modalTitle, { color: theme.text }]}>
               Select a linking word for position {(activeBlankIdx ?? 0) + 1}
             </Text>
             <View style={styles.optionsList}>
@@ -312,7 +335,12 @@ export default function LinkerChainGame() {
                     key={opt}
                     style={[
                       styles.optionItem,
+                      {
+                        backgroundColor: theme.input,
+                        borderColor: theme.border,
+                      },
                       isCurrent && styles.optionItemActive,
+                      isCurrent && { backgroundColor: theme.backgroundSelected, borderColor: theme.primary },
                     ]}
                     onPress={() => {
                       if (activeBlankIdx !== null) {
@@ -323,6 +351,7 @@ export default function LinkerChainGame() {
                     <Text
                       style={[
                         styles.optionText,
+                        { color: theme.text },
                         isCurrent && styles.optionTextActive,
                       ]}
                     >

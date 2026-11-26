@@ -1,3 +1,4 @@
+import { useTheme } from '../../hooks/use-theme';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View,
@@ -29,6 +30,7 @@ interface Question {
 type GameState = 'START' | 'PLAYING' | 'FINISHED';
 
 export default function ParaphraseSprint() {
+  const theme = useTheme();
   const [questions, setQuestions] = useState<Question[]>([]);
   const [gameState, setGameState] = useState<GameState>('START');
   const [currentIdx, setCurrentIdx] = useState<number>(0);
@@ -224,7 +226,7 @@ export default function ParaphraseSprint() {
   const isPlayerWinner = playerProgress >= rivalProgress;
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         {/* HEADER BAR */}
         <View style={styles.header}>

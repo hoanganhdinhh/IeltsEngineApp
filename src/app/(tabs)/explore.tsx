@@ -14,6 +14,7 @@ import { useRouter } from 'expo-router';
 import { ArrowRight, Search } from 'lucide-react-native';
 
 import { CATEGORIES, game_DATA } from '../../data/gamedetail';
+import { useTheme } from '../../hooks/use-theme';
 
 // Bảng màu map tương ứng với game.tagColor từ web
 const TAG_STYLES = {
@@ -28,6 +29,7 @@ const TAG_STYLES = {
 export default function GameMenu() {
   // const navigation = useNavigation();
   const router = useRouter();
+  const theme = useTheme();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
 
@@ -66,10 +68,13 @@ export default function GameMenu() {
       </View>
 
       {/* Ô tìm kiếm */}
-      <View style={styles.searchBox}>
-        <Search color="#64748b" size={18} />
+      <View style={[
+        styles.searchBox,
+        { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+      ]}>
+      <Search color={theme.textSecondary} size={18} />
         <TextInput
-          style={styles.searchInput}
+        style={[styles.searchInput, { color: theme.text }]}
           placeholder="Search games..."
           placeholderTextColor="#94a3b8"
           value={searchTerm}
@@ -93,12 +98,14 @@ export default function GameMenu() {
               onPress={() => setSelectedCategory(cat.id)}
               style={[
                 styles.categoryBtn,
+                { backgroundColor: theme.backgroundElement, borderColor: theme.border },
                 isActive && styles.categoryBtnActive,
               ]}
             >
               <Text
                 style={[
                   styles.categoryBtnText,
+                  { color: theme.textSecondary },
                   isActive && styles.categoryBtnTextActive,
                 ]}
               >
@@ -124,7 +131,10 @@ export default function GameMenu() {
       // >
         <TouchableOpacity
             activeOpacity={0.85}
-            style={styles.gameCard}
+            style={[
+              styles.gameCard,
+              { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+            ]}
             onPress={() => 
               // router.push(`/games/${game.id}/detail`)}
               router.push({
@@ -147,11 +157,11 @@ export default function GameMenu() {
         </View>
 
         <View style={styles.cardInfo}>
-          <Text style={styles.cardCategory}>{game.category}</Text>
-          <Text style={styles.cardTitle} numberOfLines={2}>
+          <Text style={[styles.cardCategory, { color: theme.textSecondary }]}>{game.category}</Text>
+          <Text style={[styles.cardTitle, { color: theme.text }]} numberOfLines={2}>
             {game.title}
           </Text>
-          <Text style={styles.cardDesc} numberOfLines={3}>
+          <Text style={[styles.cardDesc, { color: theme.textSecondary }]} numberOfLines={3}>
             {shortDesc}
           </Text>
 
@@ -168,15 +178,15 @@ export default function GameMenu() {
   const renderEmptyState = () => (
     <View style={styles.emptyState}>
       <Search color="#94a3b8" size={40} />
-      <Text style={styles.emptyTitle}>No games found</Text>
-      <Text style={styles.emptySubtitle}>
+      <Text style={[styles.emptyTitle, { color: theme.text }]}>No games found</Text>
+      <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
         Try a different search term or select a different skill category.
       </Text>
     </View>
   );
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <FlatList
         data={filteredGames}
         keyExtractor={(item) => String(item.id)}

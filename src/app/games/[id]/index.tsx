@@ -11,10 +11,12 @@ import LinkerChainGame from '../../../components/games/LinkerChainGame';
 import PunctuationMaze from '../../../components/games/PunctuationMaze';
 import ParagraphPuzzle from '../../../components/games/ParagraphPuzzle';
 import ParaphraseSprint from '../../../components/games/ParaphraseSprint';
+import { useTheme } from '../../../hooks/use-theme';
 
 export default function PlayGameScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const theme = useTheme();
 
   // Thay số 1 bên dưới bằng đúng số id của Data Picker trong file gamedetail.js
   switch (Number(id)) {
@@ -40,8 +42,8 @@ export default function PlayGameScreen() {
       return <CollocationTetris />;
     default:
       return (
-        <View style={styles.center}>
-          <Text style={styles.text}>Chưa gắn giao diện cho Game ID: {id}</Text>
+        <View style={[styles.center, { backgroundColor: theme.background }]}>
+          <Text style={[styles.text, { color: theme.text }]}>Chưa gắn giao diện cho Game ID: {id}</Text>
           <TouchableOpacity style={styles.btn} onPress={() => router.back()}>
             <Text style={styles.btnText}>Back</Text>
           </TouchableOpacity>

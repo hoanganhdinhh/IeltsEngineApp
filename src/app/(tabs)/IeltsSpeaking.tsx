@@ -22,6 +22,7 @@ import {
   useAudioRecorderState,
 } from 'expo-audio';
 import axios, { isAxiosError } from 'axios';
+import { useTheme } from '../../hooks/use-theme';
 
 const speakingApiUrl =
   process.env.EXPO_PUBLIC_SPEAKING_API_URL ||
@@ -80,6 +81,7 @@ const formatTime = (seconds: number) => {
 };
 
 export default function IeltsSpeaking() {
+  const theme = useTheme();
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recorderStatus = useAudioRecorderState(recorder);
   const player = useAudioPlayer(null);
@@ -256,9 +258,15 @@ export default function IeltsSpeaking() {
       : 0;
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.scrollContainer}>
-        <View style={styles.shell}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+      <ScrollView
+        style={{ backgroundColor: theme.background }}
+        contentContainerStyle={styles.scrollContainer}
+      >
+        <View style={[
+          styles.shell,
+          { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+        ]}>
           {/* HERO HEADER */}
           <View style={styles.hero}>
             <View style={styles.heroTextContainer}>
@@ -275,7 +283,7 @@ export default function IeltsSpeaking() {
 
           {/* MAIN CONTENT */}
           <View style={styles.content}>
-            <Text style={styles.label}>Practice Question</Text>
+            <Text style={[styles.label, { color: theme.text }]}>Practice Question</Text>
             <TextInput
               value={question}
               onChangeText={setQuestion}
@@ -284,14 +292,20 @@ export default function IeltsSpeaking() {
               multiline
               numberOfLines={3}
               editable={!isRecording && !loading}
-              style={styles.questionInput}
+              style={[
+                styles.questionInput,
+                { backgroundColor: theme.input, borderColor: theme.border, color: theme.text },
+              ]}
             />
-            <Text style={styles.hint}>
+            <Text style={[styles.hint, { color: theme.textSecondary }]}>
               Example: Describe a skill you would like to learn.
             </Text>
 
             {/* RECORDER CARD */}
-            <View style={styles.recorderCard}>
+            <View style={[
+              styles.recorderCard,
+              { backgroundColor: theme.input, borderColor: theme.border },
+            ]}>
               <View style={styles.statusRow}>
                 <View
                   style={[
@@ -299,13 +313,13 @@ export default function IeltsSpeaking() {
                     { backgroundColor: isRecording ? '#EF4444' : '#22C55E' },
                   ]}
                 />
-                <Text style={styles.statusText}>
+                <Text style={[styles.statusText, { color: theme.text }]}>
                   {isRecording ? 'Recording...' : 'Ready to record'}
                 </Text>
               </View>
 
-              <Text style={styles.currentQuestion}>
-                <Text style={styles.boldText}>Question: </Text>
+              <Text style={[styles.currentQuestion, { color: theme.textSecondary }]}>
+                <Text style={[styles.boldText, { color: theme.text }]}>Question: </Text>
                 {question || 'No question provided yet.'}
               </Text>
 
@@ -334,10 +348,13 @@ export default function IeltsSpeaking() {
 
             {/* AUDIO PLAYBACK & SUBMIT CARD */}
             {audioUri !== '' && (
-              <View style={styles.audioCard}>
+              <View style={[
+                styles.audioCard,
+                { backgroundColor: theme.input, borderColor: theme.border },
+              ]}>
                 <View style={styles.audioHeader}>
-                  <Text style={styles.audioTitle}>Your Recording</Text>
-                  <Text style={styles.audioHint}>Listen again before submitting</Text>
+                  <Text style={[styles.audioTitle, { color: theme.text }]}>Your Recording</Text>
+                  <Text style={[styles.audioHint, { color: theme.textSecondary }]}>Listen again before submitting</Text>
                 </View>
 
                 <TouchableOpacity
@@ -346,10 +363,11 @@ export default function IeltsSpeaking() {
                   activeOpacity={0.8}
                   style={[
                     styles.playButton,
+                    { backgroundColor: theme.backgroundSelected, borderColor: theme.border },
                     !playerStatus.isLoaded && styles.buttonDisabled,
                   ]}
                 >
-                  <Text style={styles.playButtonText}>
+                  <Text style={[styles.playButtonText, { color: theme.text }]}>
                     {!playerStatus.isLoaded
                       ? 'Preparing recording...'
                       : playerStatus.playing
@@ -379,10 +397,10 @@ export default function IeltsSpeaking() {
                     </View>
                   </Pressable>
                   <View style={styles.playbackTimes}>
-                    <Text style={styles.playbackTime}>
+                    <Text style={[styles.playbackTime, { color: theme.textSecondary }]}>
                       {formatTime(playerStatus.currentTime)}
                     </Text>
-                    <Text style={styles.playbackTime}>
+                    <Text style={[styles.playbackTime, { color: theme.textSecondary }]}>
                       {formatTime(playerStatus.duration)}
                     </Text>
                   </View>
@@ -416,18 +434,24 @@ export default function IeltsSpeaking() {
             )}
 
             {transcript !== '' && (
-              <View style={styles.resultCard}>
+              <View style={[
+                styles.resultCard,
+                { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+              ]}>
                 <Text style={styles.resultLabel}>TRANSCRIPT</Text>
-                <Text style={styles.transcript}>{transcript}</Text>
+                <Text style={[styles.transcript, { color: theme.text }]}>{transcript}</Text>
               </View>
             )}
 
             {evaluation && (
-              <View style={styles.evaluationCard}>
+              <View style={[
+                styles.evaluationCard,
+                { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+              ]}>
                 <View style={styles.evaluationHeader}>
                   <View style={styles.evaluationHeaderLeft}>
                     <Text style={styles.resultLabel}>AI EVALUATION</Text>
-                    <Text style={styles.resultTitle}>Speaking Evaluation</Text>
+                    <Text style={[styles.resultTitle, { color: theme.text }]}>Speaking Evaluation</Text>
                   </View>
                   {typeof evaluation.overall_band === 'number' &&
                     Number.isFinite(evaluation.overall_band) && (
@@ -444,12 +468,18 @@ export default function IeltsSpeaking() {
                 {scoreEntries.length > 0 && (
                   <View style={styles.scoreGrid}>
                     {scoreEntries.map(([criterion, score]) => (
-                      <View key={criterion} style={styles.scoreItem}>
-                        <Text style={styles.scoreName}>
+                      <View
+                        key={criterion}
+                        style={[
+                          styles.scoreItem,
+                          { backgroundColor: theme.input, borderColor: theme.border },
+                        ]}
+                      >
+                        <Text style={[styles.scoreName, { color: theme.textSecondary }]}>
                           {criterionLabels[criterion] || criterion}
                         </Text>
-                        <Text style={styles.scoreValue}>{score.toFixed(1)}</Text>
-                        <Text style={styles.scoreOutOf}>out of 9</Text>
+                        <Text style={[styles.scoreValue, { color: theme.text }]}>{score.toFixed(1)}</Text>
+                        <Text style={[styles.scoreOutOf, { color: theme.textSecondary }]}>out of 9</Text>
                       </View>
                     ))}
                   </View>
@@ -457,12 +487,18 @@ export default function IeltsSpeaking() {
 
                 {feedbackEntries.length > 0 && (
                   <View style={styles.feedbackSection}>
-                    <Text style={styles.sectionTitle}>Examiner Feedback</Text>
+                    <Text style={[styles.sectionTitle, { color: theme.text }]}>Examiner Feedback</Text>
                     <View style={styles.feedbackList}>
                       {feedbackEntries.map(([criterion, text]) => (
-                        <View key={criterion} style={styles.feedbackItem}>
+                        <View
+                          key={criterion}
+                          style={[
+                            styles.feedbackItem,
+                            { backgroundColor: theme.input, borderColor: theme.border },
+                          ]}
+                        >
                           <Text style={styles.feedbackCriterion}>{criterion}</Text>
-                          <Text style={styles.feedbackBody}>{text}</Text>
+                          <Text style={[styles.feedbackBody, { color: theme.textSecondary }]}>{text}</Text>
                         </View>
                       ))}
                     </View>

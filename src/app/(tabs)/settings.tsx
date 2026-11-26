@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   ScrollView,
   KeyboardAvoidingView,
+  Appearance,
   Linking,
   Modal,
   Platform,
@@ -21,6 +22,8 @@ import {
   signOut,
 } from 'firebase/auth';
 import { auth } from '../../../firebaseConfig';
+import { THEME_STORAGE_KEY, type ThemeMode } from '../../constants/theme';
+import { useTheme } from '../../hooks/use-theme';
 
 type AppLanguage = 'en' | 'vi';
 
@@ -28,6 +31,7 @@ const LANGUAGE_STORAGE_KEY = '@ieltsfinal/settings-language';
 
 export default function SettingsScreen() {
   const user = auth.currentUser;
+  const theme = useTheme();
 
   // State hiển thị & chỉnh sửa thông tin
   const [displayName, setDisplayName] = useState(user?.displayName || '');
@@ -39,6 +43,9 @@ export default function SettingsScreen() {
   const [languageReady, setLanguageReady] = useState(false);
   const [savingLanguage, setSavingLanguage] = useState(false);
   const [languagePickerVisible, setLanguagePickerVisible] = useState(false);
+  const [themeMode, setThemeMode] = useState<ThemeMode>('system');
+  const [savingTheme, setSavingTheme] = useState(false);
+  const [themePickerVisible, setThemePickerVisible] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -59,7 +66,23 @@ export default function SettingsScreen() {
       }
     };
 
+    const loadThemeMode = async () => {
+      try {
+        const savedTheme = await AsyncStorage.getItem(THEME_STORAGE_KEY);
+        if (
+          isMounted &&
+          (savedTheme === 'system' || savedTheme === 'light' || savedTheme === 'dark')
+        ) {
+          setThemeMode(savedTheme);
+        }
+      } catch (error) {
+        console.error('Error loading appearance preference:', error);
+        Alert.alert('Error', 'Could not load your appearance preference.');
+      }
+    };
+
     void loadLanguage();
+    void loadThemeMode();
 
     return () => {
       isMounted = false;
@@ -77,6 +100,21 @@ export default function SettingsScreen() {
       Alert.alert('Error', 'Could not save your language preference.');
     } finally {
       setSavingLanguage(false);
+    }
+  };
+
+  const handleSelectThemeMode = async (selectedMode: ThemeMode) => {
+    setSavingTheme(true);
+    try {
+      await AsyncStorage.setItem(THEME_STORAGE_KEY, selectedMode);
+      Appearance.setColorScheme(selectedMode === 'system' ? 'auto' : selectedMode);
+      setThemeMode(selectedMode);
+      setThemePickerVisible(false);
+    } catch (error) {
+      console.error('Error saving appearance preference:', error);
+      Alert.alert('Error', 'Could not save your appearance preference.');
+    } finally {
+      setSavingTheme(false);
     }
   };
 
@@ -191,20 +229,20 @@ export default function SettingsScreen() {
   const avatarLetter = (displayName.trim() || user?.email || 'U').charAt(0).toUpperCase();
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <SafeAreaView style={[styles.screen, { backgroundColor: theme.background }]}>
     <KeyboardAvoidingView
-      style={styles.screen}
+      style={[styles.screen, { backgroundColor: theme.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView
-        style={styles.container}
+        style={[styles.container, { backgroundColor: theme.background }]}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.pageHeader}>
           {/* <Text style={styles.eyebrow}>YOUR ACCOUNT</Text> */}
-          <Text style={styles.header}>Settings</Text>
+          <Text style={[styles.header, { color: theme.text }]}>Settings</Text>
           {/* <Text style={styles.subtitle}>Manage your profile and account security.</Text> */}
         </View>
 
@@ -230,28 +268,35 @@ export default function SettingsScreen() {
           </View>
         </View>
 
-        <View style={styles.sectionCard}>
+        <View style={[styles.sectionCard, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
           <View style={styles.sectionHeading}>
             <View style={styles.sectionNumber}>
               <Text style={styles.sectionNumberText}>01</Text>
             </View>
             <View style={styles.sectionHeadingText}>
-              <Text style={styles.sectionTitle}>Personal information</Text>
-              <Text style={styles.sectionDescription}>Keep your profile up to date.</Text>
+              <Text style={[styles.sectionTitle, { color: theme.text }]}>Personal information</Text>
+              <Text style={[styles.sectionDescription, { color: theme.textSecondary }]}>Keep your profile up to date.</Text>
             </View>
           </View>
 
-          <Text style={styles.label}>EMAIL ADDRESS</Text>
+          <Text style={[styles.label, { color: theme.textSecondary }]}>EMAIL ADDRESS</Text>
           <TextInput
-            style={[styles.input, styles.disabledInput]}
+            style={[
+              styles.input,
+              styles.disabledInput,
+              { backgroundColor: theme.backgroundSelected, borderColor: theme.border, color: theme.textSecondary },
+            ]}
             value={user?.email || 'No email address'}
             editable={false}
             accessibilityLabel="Email address"
           />
 
-          <Text style={styles.label}>FULL NAME</Text>
+          <Text style={[styles.label, { color: theme.textSecondary }]}>FULL NAME</Text>
           <TextInput
-            style={styles.input}
+            style={[
+              styles.input,
+              { backgroundColor: theme.input, borderColor: theme.border, color: theme.text },
+            ]}
             placeholder="Enter your full name"
             placeholderTextColor="#94a3b8"
             value={displayName}
@@ -275,20 +320,23 @@ export default function SettingsScreen() {
           </TouchableOpacity>
         </View>
 
-        <View style={styles.sectionCard}>
+        <View style={[styles.sectionCard, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
           <View style={styles.sectionHeading}>
             <View style={[styles.sectionNumber, styles.securityNumber]}>
               <Text style={[styles.sectionNumberText, styles.securityNumberText]}>02</Text>
             </View>
             <View style={styles.sectionHeadingText}>
-              <Text style={styles.sectionTitle}>Change password</Text>
-              <Text style={styles.sectionDescription}>Use at least 8 characters.</Text>
+              <Text style={[styles.sectionTitle, { color: theme.text }]}>Change password</Text>
+              <Text style={[styles.sectionDescription, { color: theme.textSecondary }]}>Use at least 8 characters.</Text>
             </View>
           </View>
 
-          <Text style={styles.label}>NEW PASSWORD</Text>
+          <Text style={[styles.label, { color: theme.textSecondary }]}>NEW PASSWORD</Text>
           <TextInput
-            style={styles.input}
+            style={[
+              styles.input,
+              { backgroundColor: theme.input, borderColor: theme.border, color: theme.text },
+            ]}
             placeholder="Enter new password"
             placeholderTextColor="#94a3b8"
             secureTextEntry
@@ -299,9 +347,12 @@ export default function SettingsScreen() {
             accessibilityLabel="New password"
           />
 
-          <Text style={styles.label}>CONFIRM NEW PASSWORD</Text>
+          <Text style={[styles.label, { color: theme.textSecondary }]}>CONFIRM NEW PASSWORD</Text>
           <TextInput
-            style={styles.input}
+            style={[
+              styles.input,
+              { backgroundColor: theme.input, borderColor: theme.border, color: theme.text },
+            ]}
             placeholder="Re-enter your new password"
             placeholderTextColor="#94a3b8"
             secureTextEntry
@@ -326,14 +377,14 @@ export default function SettingsScreen() {
           </TouchableOpacity>
         </View>
 
-        <View style={styles.sectionCard}>
+        <View style={[styles.sectionCard, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
           <View style={styles.sectionHeading}>
             <View style={[styles.sectionNumber, styles.preferenceNumber]}>
               <Text style={[styles.sectionNumberText, styles.preferenceNumberText]}>03</Text>
             </View>
             <View style={styles.sectionHeadingText}>
-              <Text style={styles.sectionTitle}>App preferences</Text>
-              <Text style={styles.sectionDescription}>Personalize your app experience.</Text>
+              <Text style={[styles.sectionTitle, { color: theme.text }]}>App preferences</Text>
+              <Text style={[styles.sectionDescription, { color: theme.textSecondary }]}>Personalize your app experience.</Text>
             </View>
           </View>
 
@@ -350,13 +401,33 @@ export default function SettingsScreen() {
               </Text>
             </View>
             <View style={styles.menuCopy}>
-              <Text style={styles.menuTitle}>Language</Text>
-              <Text style={styles.menuSubtitle}>Choose your preferred language</Text>
+              <Text style={[styles.menuTitle, { color: theme.text }]}>Language</Text>
+              <Text style={[styles.menuSubtitle, { color: theme.textSecondary }]}>Choose your preferred language</Text>
             </View>
-            <Text style={styles.menuValue}>
+            <Text style={[styles.menuValue, { color: theme.textSecondary }]}>
               {languageReady ? (language === 'vi' ? 'Tiếng Việt' : 'English') : 'Loading'}
             </Text>
-            <Text style={styles.menuChevron}>›</Text>
+            <Text style={[styles.menuChevron, { color: theme.textSecondary }]}>›</Text>
+          </TouchableOpacity>
+
+          <View style={styles.menuDivider} />
+          <TouchableOpacity
+            style={styles.menuRow}
+            onPress={() => setThemePickerVisible(true)}
+            activeOpacity={0.75}
+            accessibilityRole="button"
+          >
+            <View style={[styles.menuBadge, styles.appearanceBadge]}>
+              <Text style={[styles.menuBadgeText, styles.appearanceBadgeText]}>Aa</Text>
+            </View>
+            <View style={styles.menuCopy}>
+              <Text style={[styles.menuTitle, { color: theme.text }]}>Appearance</Text>
+              <Text style={[styles.menuSubtitle, { color: theme.textSecondary }]}>Choose your app theme</Text>
+            </View>
+            <Text style={[styles.menuValue, { color: theme.textSecondary }]}>
+              {themeMode === 'system' ? 'System' : themeMode === 'light' ? 'Light' : 'Dark'}
+            </Text>
+            <Text style={[styles.menuChevron, { color: theme.textSecondary }]}>›</Text>
           </TouchableOpacity>
 
           <View style={styles.menuDivider} />
@@ -365,8 +436,8 @@ export default function SettingsScreen() {
               <Text style={[styles.menuBadgeText, styles.legalBadgeText]}>P</Text>
             </View>
             <View style={styles.menuCopy}>
-              <Text style={styles.menuTitle}>Privacy Policy</Text>
-              <Text style={styles.menuSubtitle}>Official link not added yet</Text>
+              <Text style={[styles.menuTitle, { color: theme.text } ]}>Privacy Policy</Text>
+              <Text style={[styles.menuSubtitle, { color: theme.textSecondary }]}>Official link not added yet</Text>
             </View>
             <Text style={styles.pendingLabel}>COMING SOON</Text>
           </View>
@@ -377,8 +448,8 @@ export default function SettingsScreen() {
               <Text style={[styles.menuBadgeText, styles.legalBadgeText]}>T</Text>
             </View>
             <View style={styles.menuCopy}>
-              <Text style={styles.menuTitle}>Terms of Service</Text>
-              <Text style={styles.menuSubtitle}>Official link not added yet</Text>
+              <Text style={[styles.menuTitle, { color: theme.text }]}>Terms of Service</Text>
+              <Text style={[styles.menuSubtitle, { color: theme.textSecondary }]}>Official link not added yet</Text>
             </View>
             <Text style={styles.pendingLabel}>COMING SOON</Text>
           </View>
@@ -394,22 +465,22 @@ export default function SettingsScreen() {
               <Text style={[styles.menuBadgeText, styles.systemBadgeText]}>OS</Text>
             </View>
             <View style={styles.menuCopy}>
-              <Text style={styles.menuTitle}>System Settings</Text>
-              <Text style={styles.menuSubtitle}>Open device permissions and app controls</Text>
+              <Text style={[styles.menuTitle, { color: theme.text }]}>System Settings</Text>
+              <Text style={[styles.menuSubtitle, { color: theme.textSecondary }]}>Open device permissions and app controls</Text>
             </View>
-            <Text style={styles.menuChevron}>›</Text>
+            <Text style={[styles.menuChevron, { color: theme.textSecondary }]}>›</Text>
           </TouchableOpacity>
         </View>
 
         <TouchableOpacity
-          style={styles.logoutBtn}
+          style={[styles.logoutBtn, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}
           onPress={handleLogout}
           activeOpacity={0.8}
           accessibilityRole="button"
         >
           <Text style={styles.logoutBtnText}>Log out</Text>
         </TouchableOpacity>
-        <Text style={styles.footerText}>Your learning journey, at your pace.</Text>
+        <Text style={[styles.footerText, { color: theme.textSecondary }]}>Your learning journey, at your pace.</Text>
 
         <Modal
           visible={languagePickerVisible}
@@ -424,9 +495,9 @@ export default function SettingsScreen() {
               activeOpacity={1}
               accessibilityLabel="Close language selection"
             />
-            <View style={styles.languageModal}>
-              <Text style={styles.modalTitle}>Choose language</Text>
-              <Text style={styles.modalDescription}>
+            <View style={[styles.languageModal, { backgroundColor: theme.backgroundElement }]}>
+              <Text style={[styles.modalTitle, { color: theme.text }]}>Choose language</Text>
+              <Text style={[styles.modalDescription, { color: theme.textSecondary }]}>
                 Your preference will be saved on this device.
               </Text>
 
@@ -435,6 +506,7 @@ export default function SettingsScreen() {
                   key={option}
                   style={[
                     styles.languageOption,
+                    { backgroundColor: theme.input, borderColor: theme.border },
                     language === option && styles.selectedLanguageOption,
                   ]}
                   onPress={() => void handleSelectLanguage(option)}
@@ -461,6 +533,7 @@ export default function SettingsScreen() {
                   <Text
                     style={[
                       styles.languageOptionText,
+                      { color: theme.text },
                       language === option && styles.selectedLanguageOptionText,
                     ]}
                   >
@@ -471,6 +544,83 @@ export default function SettingsScreen() {
                   ) : (
                     <Text style={styles.languageCheck}>
                       {language === option ? '✓' : ''}
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        </Modal>
+
+        <Modal
+          visible={themePickerVisible}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setThemePickerVisible(false)}
+        >
+          <View style={styles.modalOverlay}>
+            <TouchableOpacity
+              style={StyleSheet.absoluteFill}
+              onPress={() => setThemePickerVisible(false)}
+              activeOpacity={1}
+              accessibilityLabel="Close appearance selection"
+            />
+            <View style={[styles.languageModal, { backgroundColor: theme.backgroundElement }]}>
+              <Text style={[styles.modalTitle, { color: theme.text }]}>Appearance</Text>
+              <Text style={[styles.modalDescription, { color: theme.textSecondary }]}>
+                Choose how the app looks on this device.
+              </Text>
+
+              {([
+                { value: 'system', label: 'Use device settings', badge: 'AUTO' },
+                { value: 'light', label: 'Light', badge: 'L' },
+                { value: 'dark', label: 'Dark', badge: 'D' },
+              ] as const).map((option) => (
+                <TouchableOpacity
+                  key={option.value}
+                  style={[
+                    styles.languageOption,
+                    { backgroundColor: theme.input, borderColor: theme.border },
+                    themeMode === option.value && styles.selectedLanguageOption,
+                  ]}
+                  onPress={() => void handleSelectThemeMode(option.value)}
+                  disabled={savingTheme}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityState={{
+                    selected: themeMode === option.value,
+                    disabled: savingTheme,
+                  }}
+                >
+                  <View
+                    style={[
+                      styles.languageOptionBadge,
+                      themeMode === option.value && styles.selectedLanguageOptionBadge,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.languageOptionBadgeText,
+                        themeMode === option.value && styles.selectedLanguageOptionBadgeText,
+                      ]}
+                    >
+                      {option.badge}
+                    </Text>
+                  </View>
+                  <Text
+                    style={[
+                      styles.languageOptionText,
+                      { color: theme.text },
+                      themeMode === option.value && styles.selectedLanguageOptionText,
+                    ]}
+                  >
+                    {option.label}
+                  </Text>
+                  {savingTheme && themeMode !== option.value ? (
+                    <ActivityIndicator size="small" color="#17466a" />
+                  ) : (
+                    <Text style={styles.languageCheck}>
+                      {themeMode === option.value ? '✓' : ''}
                     </Text>
                   )}
                 </TouchableOpacity>
@@ -671,6 +821,12 @@ const styles = StyleSheet.create({
   },
   legalBadgeText: {
     color: '#73558c',
+  },
+  appearanceBadge: {
+    backgroundColor: '#f5f0e5',
+  },
+  appearanceBadgeText: {
+    color: '#93713c',
   },
   systemBadge: {
     backgroundColor: '#e9f5f1',

@@ -74,17 +74,22 @@
 // });
 
 import { NativeTabs } from 'expo-router/native-tabs';
+import { useColorScheme } from 'react-native';
+import { Colors } from '../../constants/theme';
 
 export default function TabLayout() {
+  const isDark = useColorScheme() === 'dark';
+  const theme = Colors[isDark ? 'dark' : 'light'];
+
   return (
     <NativeTabs
-        tintColor="#007AFF"
-        backgroundColor="transparent"
+        tintColor={theme.primary}
+        backgroundColor={theme.backgroundElement}
         blurEffect="none"
-        iconColor={{ default: '#8E8E93', selected: '#007AFF' }}
+        iconColor={{ default: theme.textSecondary, selected: theme.primary }}
         labelStyle={{
-            default: { color: '#8E8E93', fontSize: 10, fontWeight: '500' },
-            selected: { color: '#007AFF', fontSize: 10, fontWeight: '600' },
+            default: { color: theme.textSecondary, fontSize: 10, fontWeight: '500' },
+            selected: { color: theme.primary, fontSize: 10, fontWeight: '600' },
         }}
     >
       {/* Tab 1: Dashboard */}

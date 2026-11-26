@@ -1,3 +1,4 @@
+import { useTheme } from '../../hooks/use-theme';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
@@ -28,6 +29,7 @@ type Bubble = VocabWord & {
 };
 
 export default function VocabGame() {
+  const theme = useTheme();
   const [vocabBank, setVocabBank] = useState<VocabWord[]>([]);
   const [score, setScore] = useState<number>(0);
   const [lives, setLives] = useState<number>(3);
@@ -217,7 +219,7 @@ export default function VocabGame() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <View style={styles.container}>
         {/* Tiêu đề & Hướng dẫn */}
         <Text style={styles.title}>ACADEMIC VOCAB POP</Text>

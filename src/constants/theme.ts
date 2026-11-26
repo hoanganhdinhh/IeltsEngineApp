@@ -9,22 +9,30 @@ import { Platform } from 'react-native';
 
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    text: '#122b40',
+    background: '#f3f6fa',
+    backgroundElement: '#ffffff',
+    backgroundSelected: '#e9f2f8',
+    textSecondary: '#718296',
+    border: '#e2e8f0',
+    input: '#f8fafc',
+    primary: '#17466a',
   },
   dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    text: '#edf4f8',
+    background: '#0d1822',
+    backgroundElement: '#172633',
+    backgroundSelected: '#223747',
+    textSecondary: '#a8bac7',
+    border: '#304554',
+    input: '#14232e',
+    primary: '#62a9d2',
   },
 } as const;
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+export type ThemeMode = 'system' | 'light' | 'dark';
+export const THEME_STORAGE_KEY = '@ieltsfinal/theme-mode';
 
 export const Fonts = Platform.select({
   ios: {

@@ -14,8 +14,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { db } from '../../firebaseConfig';
+import { useTheme } from '../hooks/use-theme';
 
 export default function VerifyOTPScreen() {
+  const theme = useTheme();
   const [otp, setOtp] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -26,12 +28,12 @@ export default function VerifyOTPScreen() {
 
   const handleVerify = async () => {
     if (!uid) {
-      setError('Thiếu dữ liệu phiên đăng ký. Vui lòng đăng ký lại.');
+      setError('Missing registration data. Please register again.');
       return;
     }
 
     if (otp.trim().length < 6) {
-      setError('Vui lòng nhập đủ 6 chữ số OTP.');
+      setError('Please enter a 6-digit OTP code.');
       return;
     }
 
@@ -46,7 +48,7 @@ export default function VerifyOTPScreen() {
         const data = docSnap.data();
 
         if (Date.now() > data.expiresAt) {
-          setError('Mã OTP đã hết hạn. Vui lòng yêu cầu gửi lại mã mới.');
+          setError('OTP code expired.');
           setLoading(false);
           return;
         }
@@ -56,48 +58,54 @@ export default function VerifyOTPScreen() {
           await updateDoc(doc(db, 'users', String(uid)), { verified: true });
 
           setLoading(false);
-          Alert.alert('Thành công', 'Xác minh email thành công! Bạn có thể đăng nhập ngay bây giờ.', [
-            { text: 'Đăng nhập', onPress: () => router.replace('/login') },
+          Alert.alert('Success', 'Email verified successfully. You can log in now.', [
+            { text: 'Login', onPress: () => router.replace('/login') },
           ]);
         } else {
           setLoading(false);
-          setError('Mã OTP không chính xác.');
+          setError('OTP code is incorrect.');
         }
       } else {
         setLoading(false);
-        setError('Không tìm thấy dữ liệu xác minh.');
+        setError('No verification data found.');
       }
     } catch (err: any) {
       setLoading(false);
-      setError(err?.message || 'Đã xảy ra lỗi khi xác minh.');
+      setError(err?.message || 'An error occurred while verifying the email.');
     }
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <ScrollView
         contentContainerStyle={styles.container}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets={true}
       >
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={22} color="#334155" />
-          <Text style={styles.backText}>Quay lại</Text>
+          <Ionicons name="arrow-back" size={22} color={theme.textSecondary} />
+          <Text style={[styles.backText, { color: theme.textSecondary }]}>Quay lại</Text>
         </TouchableOpacity>
 
-        <View style={styles.card}>
+        <View style={[
+          styles.card,
+          { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+        ]}>
           <View style={styles.iconBadge}>
             <Ionicons name="shield-checkmark" size={32} color="#087ea4" />
           </View>
 
-          <Text style={styles.title}>Security Verification</Text>
-          <Text style={styles.subtitle}>
+          <Text style={[styles.title, { color: theme.text }]}>Security Verification</Text>
+          <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
             Chúng tôi đã gửi mã OTP gồm 6 chữ số tới{'\n'}
-            <Text style={styles.emailHighlight}>{email || 'email của bạn'}</Text>
+            <Text style={[styles.emailHighlight, { color: theme.text }]}>{email || 'email của bạn'}</Text>
           </Text>
 
           <TextInput
-            style={styles.otpInput}
+            style={[
+              styles.otpInput,
+              { backgroundColor: theme.input, borderColor: theme.border, color: theme.text },
+            ]}
             value={otp}
             onChangeText={(text) => setOtp(text.replace(/[^0-9]/g, ''))}
             placeholder="••••••"
@@ -124,9 +132,9 @@ export default function VerifyOTPScreen() {
           </TouchableOpacity>
 
           <View style={styles.footerRow}>
-            <Text style={styles.footerText}>Chưa nhận được mã? </Text>
-            <TouchableOpacity onPress={() => Alert.alert('Thông báo', 'Đã gửi lại mã OTP!')}>
-              <Text style={styles.linkText}>Gửi lại mã</Text>
+            <Text style={[styles.footerText, { color: theme.textSecondary }]}>Haven't received the code? </Text>
+            <TouchableOpacity onPress={() => Alert.alert('Notification', 'The code has been resent!')}>
+              <Text style={styles.linkText}>Resend Code</Text>
             </TouchableOpacity>
           </View>
         </View>

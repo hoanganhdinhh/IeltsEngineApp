@@ -1,3 +1,4 @@
+import { useTheme } from '../../hooks/use-theme';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View,
@@ -46,6 +47,7 @@ const getRandomBlock = (nounColumns: NounColumn[]): FallingBlock => {
 };
 
 export default function CollocationTetris() {
+  const theme = useTheme();
   const [nounColumns, setNounColumns] = useState<NounColumn[]>([]);
   const [score, setScore] = useState<number>(0);
   const [highScore, setHighScore] = useState<number>(0);
@@ -245,7 +247,7 @@ export default function CollocationTetris() {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <View style={styles.header}>
         <Text style={styles.title}>COLLOCATION TETRIS</Text>
         <View style={styles.scoreRow}>

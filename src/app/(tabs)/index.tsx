@@ -14,11 +14,13 @@ import {
 import axios from 'axios';
 import { signOut } from 'firebase/auth';
 import { auth } from '../../../firebaseConfig';
+import { useTheme } from '../../hooks/use-theme';
 
 // Đã sửa lại đúng cổng 5000 khớp với Flask Backend
 const API_URL = 'https://ieltsapi.hoanganh.cloud/score';
 
 export default function WritingGradingScreen() {
+  const theme = useTheme();
   const [selectedTask, setSelectedTask] = useState('Task 2');
   const [prompt, setPrompt] = useState('');
   const [essay, setEssay] = useState('');
@@ -84,33 +86,41 @@ export default function WritingGradingScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1 }}
+      style={{ flex: 1, backgroundColor: theme.background }}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <ScrollView
-        style={styles.container}
+        style={[styles.container, { backgroundColor: theme.background }]}
         contentContainerStyle={{ paddingBottom: 60 }}
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.headerRow}>
-          <Text style={styles.header}>Scoring Writing IELTS</Text>
+          <Text style={[styles.header, { color: theme.text }]}>Scoring Writing IELTS</Text>
           <TouchableOpacity onPress={handleLogout} style={styles.logoutBtn}>
             {/* <Text style={styles.logoutText}>Thoát</Text> */}
           </TouchableOpacity>
         </View>
 
         {/* 1. Bộ chọn Task */}
-        <Text style={styles.sectionLabel}>1. Choose Task:</Text>
+        <Text style={[styles.sectionLabel, { color: theme.text }]}>1. Choose Task:</Text>
         <View style={styles.taskSelector}>
           {['Task 1', 'Task 2'].map((task) => {
             const isActive = selectedTask === task;
             return (
               <TouchableOpacity
                 key={task}
-                style={[styles.taskBtn, isActive && styles.taskBtnActive]}
+                style={[
+                  styles.taskBtn,
+                  { backgroundColor: theme.backgroundSelected, borderColor: theme.border },
+                  isActive && styles.taskBtnActive,
+                ]}
                 onPress={() => handleSelectTask(task)}
               >
-                <Text style={[styles.taskBtnText, isActive && styles.taskBtnTextActive]}>
+                <Text style={[
+                  styles.taskBtnText,
+                  { color: theme.textSecondary },
+                  isActive && styles.taskBtnTextActive,
+                ]}>
                   {task} {task === 'Task 1' ? '(150 words)' : '(250 words)'}
                 </Text>
               </TouchableOpacity>
@@ -119,9 +129,12 @@ export default function WritingGradingScreen() {
         </View>
 
         {/* 2. Ô nhập Đề bài */}
-        <Text style={styles.sectionLabel}>2. Enter the task ({selectedTask}):</Text>
+        <Text style={[styles.sectionLabel, { color: theme.text }]}>2. Enter the task ({selectedTask}):</Text>
         <TextInput
-          style={styles.promptInput}
+          style={[
+            styles.promptInput,
+            { backgroundColor: theme.backgroundElement, borderColor: theme.border, color: theme.text },
+          ]}
           multiline
           placeholder={
             selectedTask === 'Task 1'
@@ -136,7 +149,7 @@ export default function WritingGradingScreen() {
 
         {/* 3. Ô nhập Bài làm */}
         <View style={styles.essayHeaderRow}>
-          <Text style={styles.sectionLabel}>3. Enter your essay:</Text>
+          <Text style={[styles.sectionLabel, { color: theme.text }]}>3. Enter your essay:</Text>
           <Text
             style={[
               styles.wordCountText,
@@ -147,7 +160,10 @@ export default function WritingGradingScreen() {
           </Text>
         </View>
         <TextInput
-          style={styles.essayInput}
+          style={[
+            styles.essayInput,
+            { backgroundColor: theme.backgroundElement, borderColor: theme.border, color: theme.text },
+          ]}
           multiline
           placeholder="Enter your entire English essay here..."
           placeholderTextColor="#94a3b8"
@@ -174,11 +190,14 @@ export default function WritingGradingScreen() {
 
         {/* 5. Hiển thị Kết quả */}
         {result && (
-          <View style={styles.resultCard}>
-            <View style={styles.overallBox}>
-              <Text style={styles.overallLabel}>OVERALL BAND SCORE ({selectedTask})</Text>
-              <Text style={styles.overallScore}>{result.final_band_score}</Text>
-              <Text style={styles.subScoreText}>
+          <View style={[
+            styles.resultCard,
+            { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+          ]}>
+            <View style={[styles.overallBox, { backgroundColor: theme.backgroundSelected, borderColor: theme.border }]}>
+              <Text style={[styles.overallLabel, { color: theme.primary }]}>OVERALL BAND SCORE ({selectedTask})</Text>
+              <Text style={[styles.overallScore, { color: theme.text }]}>{result.final_band_score}</Text>
+              <Text style={[styles.subScoreText, { color: theme.textSecondary }]}>
                 ML Model: {result.ml_overall_score} | Rubric: {result.rubric_overall_score}
               </Text>
             </View>
@@ -187,31 +206,31 @@ export default function WritingGradingScreen() {
             {result.criteria_scores && (
               <View style={styles.criteriaContainer}>
                 <View style={styles.criteriaItem}>
-                  <Text style={styles.criteriaName}>
+                  <Text style={[styles.criteriaName, { color: theme.textSecondary }]}>
                     {selectedTask === 'Task 1' ? 'Task Achievement' : 'Task Response'}
                   </Text>
-                  <Text style={styles.criteriaScore}>
+                  <Text style={[styles.criteriaScore, { color: theme.text }]}>
                     {result.criteria_scores.task_achievement}
                   </Text>
                 </View>
 
                 <View style={styles.criteriaItem}>
-                  <Text style={styles.criteriaName}>Coherence & Cohesion</Text>
-                  <Text style={styles.criteriaScore}>
+                  <Text style={[styles.criteriaName, { color: theme.textSecondary }]}>Coherence & Cohesion</Text>
+                  <Text style={[styles.criteriaScore, { color: theme.text }]}>
                     {result.criteria_scores.coherence_cohesion}
                   </Text>
                 </View>
 
                 <View style={styles.criteriaItem}>
-                  <Text style={styles.criteriaName}>Lexical Resource</Text>
-                  <Text style={styles.criteriaScore}>
+                  <Text style={[styles.criteriaName, { color: theme.textSecondary }]}>Lexical Resource</Text>
+                  <Text style={[styles.criteriaScore, { color: theme.text }]}>
                     {result.criteria_scores.lexical_resource}
                   </Text>
                 </View>
 
                 <View style={styles.criteriaItem}>
-                  <Text style={styles.criteriaName}>Grammatical Range</Text>
-                  <Text style={styles.criteriaScore}>
+                  <Text style={[styles.criteriaName, { color: theme.textSecondary }]}>Grammatical Range</Text>
+                  <Text style={[styles.criteriaScore, { color: theme.text }]}>
                     {result.criteria_scores.grammar_range_accuracy}
                   </Text>
                 </View>
@@ -219,15 +238,15 @@ export default function WritingGradingScreen() {
             )}
 
             {/* Nhận xét chi tiết (Hỗ trợ cả dạng danh sách mảng hoặc chuỗi chữ) */}
-            <Text style={styles.feedbackHeader}>Feedback and Suggestions:</Text>
+            <Text style={[styles.feedbackHeader, { color: theme.text }]}>Feedback and Suggestions:</Text>
             {Array.isArray(result.feedback) ? (
               result.feedback.map((item, index) => (
-                <Text key={index} style={styles.feedbackItem}>
+                <Text key={index} style={[styles.feedbackItem, { color: theme.textSecondary }]}>
                   • {item}
                 </Text>
               ))
             ) : (
-              <Text style={styles.feedbackBody}>{result.feedback}</Text>
+              <Text style={[styles.feedbackBody, { color: theme.textSecondary }]}>{result.feedback}</Text>
             )}
           </View>
         )}

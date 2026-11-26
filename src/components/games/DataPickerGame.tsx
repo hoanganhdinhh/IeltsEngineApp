@@ -1,3 +1,4 @@
+import { useTheme } from '../../hooks/use-theme';
 import { db } from '../../../firebaseConfig';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -117,6 +118,7 @@ const toQuestion = (id: string, value: Record<string, unknown>): Question | null
 };
 
 export default function DataPickerGame() {
+  const theme = useTheme();
   const [questions, setQuestions] = useState<Question[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [score, setScore] = useState(0);
@@ -254,9 +256,9 @@ export default function DataPickerGame() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <ScrollView contentContainerStyle={styles.container}>
-        <View style={styles.card}>
+        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
           <View style={styles.header}>
             <View style={styles.headerLeft}>
               <Ionicons name="trophy-outline" color="#fbbf24" size={20} />
@@ -270,7 +272,7 @@ export default function DataPickerGame() {
           {isFinished ? (
             <View style={styles.finishBox}>
               <Ionicons name="trophy" color="#f59e0b" size={48} />
-              <Text style={styles.totalScore}>Total Score: {score} PTS</Text>
+              <Text style={[styles.totalScore, { color: theme.text }]}>Total Score: {score} PTS</Text>
               {!isSaved ? (
                 <View style={styles.saveRow}>
                   <TextInput
@@ -287,14 +289,14 @@ export default function DataPickerGame() {
                 <Text style={styles.savedText}>Đã lưu điểm lên bảng xếp hạng!</Text>
               )}
               {leaderboard.length > 0 && (
-                <View style={styles.leaderboardBox}>
+                <View style={[styles.leaderboardBox, { backgroundColor: theme.input }]}>
                   <Text style={styles.leaderboardTitle}>Top 5 Leaderboard</Text>
                   {leaderboard.map((item, index) => (
                     <View key={item.id} style={styles.leaderRow}>
-                      <Text style={styles.leaderName}>
+                      <Text style={[styles.leaderName, { color: theme.textSecondary }]}>
                         #{index + 1} {item.name}
                       </Text>
-                      <Text style={styles.leaderScore}>{item.score} pts</Text>
+                      <Text style={[styles.leaderScore, { color: theme.text }]}>{item.score} pts</Text>
                     </View>
                   ))}
                 </View>
@@ -306,16 +308,19 @@ export default function DataPickerGame() {
           ) : (
             <View style={styles.gameBody}>
               <View style={styles.timerRow}>
-                <Ionicons name="timer-outline" color="#0f172a" size={18} />
+                <Ionicons name="timer-outline" color={theme.text} size={18} />
                 <View style={styles.progressBg}>
                   <View style={[styles.progressFill, { width: `${(timeLeft / TIME_LIMIT) * 100}%` }]} />
                 </View>
-                <Text style={styles.timerText}>{timeLeft}s</Text>
+                <Text style={[styles.timerText, { color: theme.text }]}>{timeLeft}s</Text>
               </View>
 
-              <View style={styles.chartBox}>
+              <View style={[
+                styles.chartBox,
+                { backgroundColor: theme.input, borderColor: theme.border },
+              ]}>
                 <View style={styles.chartHeader}>
-                  <Text style={styles.chartTitle}>{currentQuestion.title}</Text>
+                  <Text style={[styles.chartTitle, { color: theme.textSecondary }]}>{currentQuestion.title}</Text>
                   <Text style={styles.unitText}>Unit: {currentQuestion.unit}</Text>
                 </View>
                 <View style={[styles.chart, { width: CHART_WIDTH }]}>
@@ -324,7 +329,9 @@ export default function DataPickerGame() {
                       {currentQuestion.labels.map((label, index) => (
                         <View key={label} style={styles.legendRow}>
                           <View style={[styles.legendColor, { backgroundColor: PIE_COLORS[index % PIE_COLORS.length] }]} />
-                          <Text>{label}: {currentQuestion.values[index] ?? 0}</Text>
+                          <Text style={{ color: theme.text }}>
+                            {label}: {currentQuestion.values[index] ?? 0}
+                          </Text>
                         </View>
                       ))}
                     </View>
@@ -334,16 +341,20 @@ export default function DataPickerGame() {
                         <View style={styles.barTrack}>
                           <View style={[styles.bar, { height: `${(value / maxValue) * 100}%` }]} />
                         </View>
-                        <Text style={styles.axisLabel}>{currentQuestion.labels[index]}</Text>
+                        <Text style={[styles.axisLabel, { color: theme.textSecondary }]}>
+                          {currentQuestion.labels[index]}
+                        </Text>
                       </View>
                     ))
                   )}
                 </View>
               </View>
 
-              <View style={styles.statementBox}>
-                <Text style={styles.statementLabel}>Statement:</Text>
-                <Text style={styles.statementText}>&quot;{currentQuestion.statement}&quot;</Text>
+              <View style={[styles.statementBox, { backgroundColor: theme.backgroundSelected }]}>
+                <Text style={[styles.statementLabel, { color: theme.primary }]}>Statement:</Text>
+                <Text style={[styles.statementText, { color: theme.text }]}>
+                  &quot;{currentQuestion.statement}&quot;
+                </Text>
               </View>
 
               <View style={styles.choiceRow}>
@@ -364,11 +375,16 @@ export default function DataPickerGame() {
               </View>
 
               {selectedAnswer !== null && (
-                <View style={styles.explanationBox}>
-                  <Text style={styles.resultStatus}>
+                <View style={[
+                  styles.explanationBox,
+                  { backgroundColor: theme.input, borderColor: theme.border },
+                ]}>
+                  <Text style={[styles.resultStatus, { color: theme.text }]}>
                     {selectedAnswer === currentQuestion.isTrue ? 'Correct!' : 'Incorrect'}
                   </Text>
-                  <Text style={styles.explanationText}>{currentQuestion.explanation}</Text>
+                  <Text style={[styles.explanationText, { color: theme.textSecondary }]}>
+                    {currentQuestion.explanation}
+                  </Text>
                   <TouchableOpacity style={styles.nextBtn} onPress={handleNext}>
                     <Text style={styles.btnTextWhite}>
                       {currentIndex + 1 < questions.length ? 'Next Question' : 'Finish'}

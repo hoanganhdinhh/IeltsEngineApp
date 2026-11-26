@@ -1,3 +1,4 @@
+import { useTheme } from '../../hooks/use-theme';
 import React, { useEffect, useState } from 'react';
 import {
   View,
@@ -27,6 +28,7 @@ type Question = {
 };
 
 export default function PunctuationMaze() {
+  const theme = useTheme();
   const [questionsData, setQuestionsData] = useState<Question[]>([]);
   const [currentLevel, setCurrentLevel] = useState<number>(0);
   const [score, setScore] = useState<number>(0);
@@ -119,7 +121,7 @@ export default function PunctuationMaze() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.cardContainer}>
           {/* Header Game */}

@@ -1,3 +1,4 @@
+import { useTheme } from '../../hooks/use-theme';
 import React, { useEffect, useState } from 'react';
 import {
   View,
@@ -27,6 +28,7 @@ interface PuzzleData {
 }
 
 export const ParagraphPuzzle: React.FC = () => {
+  const theme = useTheme();
   const [puzzles, setPuzzles] = useState<PuzzleData[]>([]);
   const [currentPuzzleIndex, setCurrentPuzzleIndex] = useState<number>(0);
   const [sentences, setSentences] = useState<SentenceItem[]>([]);
@@ -128,12 +130,15 @@ export const ParagraphPuzzle: React.FC = () => {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <ScrollView contentContainerStyle={styles.scrollContainer}>
-        <View style={styles.card}>
+        <View style={[
+          styles.card,
+          { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+        ]}>
           {/* Header */}
           <View style={styles.header}>
-            <Text style={styles.title}>Paragraph Puzzle</Text>
+            <Text style={[styles.title, { color: theme.text }]}>Paragraph Puzzle</Text>
             <View style={styles.counterBadge}>
               <Text style={styles.counterText}>
                 Bài {currentPuzzleIndex + 1}/{puzzles.length}
@@ -141,13 +146,13 @@ export const ParagraphPuzzle: React.FC = () => {
             </View>
           </View>
 
-          <Text style={styles.topicText}>
+          <Text style={[styles.topicText, { color: theme.textSecondary }]}>
             <Text style={styles.boldText}>Topic: </Text>
             {currentPuzzle.topic}
           </Text>
 
-          <View style={styles.structureHintBox}>
-            <Text style={styles.structureHintText}>
+          <View style={[styles.structureHintBox, { backgroundColor: theme.backgroundSelected }]}>
+            <Text style={[styles.structureHintText, { color: theme.textSecondary }]}>
               Structure:{' '}
               <Text style={styles.structureHighlight}>
                 Topic Sentence → Explanation → Example → Result
@@ -166,12 +171,13 @@ export const ParagraphPuzzle: React.FC = () => {
                   key={item.id}
                   style={[
                     styles.sentenceCard,
+                    { backgroundColor: theme.input, borderColor: theme.border },
                     isSubmitted && isCorrect && styles.sentenceCardCorrect,
                   ]}
                 >
                   <View style={styles.sentenceContent}>
                     <View style={styles.sentenceMetaRow}>
-                      <Text style={styles.sentenceOrder}>Sentence #{index + 1}</Text>
+                      <Text style={[styles.sentenceOrder, { color: theme.textSecondary }]}>Sentence #{index + 1}</Text>
                       {/* Chỉ hiện nhãn vai trò câu sau khi xếp đúng */}
                       {isSubmitted && isCorrect && (
                         <View style={styles.roleBadge}>
@@ -179,7 +185,7 @@ export const ParagraphPuzzle: React.FC = () => {
                         </View>
                       )}
                     </View>
-                    <Text style={styles.sentenceText}>{item.text}</Text>
+                    <Text style={[styles.sentenceText, { color: theme.text }]}>{item.text}</Text>
                   </View>
 
                   {/* Nút di chuyển Lên / Xuống */}

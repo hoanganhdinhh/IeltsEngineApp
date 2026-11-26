@@ -1,3 +1,4 @@
+import { useTheme } from '../../hooks/use-theme';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
@@ -34,6 +35,7 @@ type Level = {
 };
 
 export default function GrammarSniper() {
+  const theme = useTheme();
   const [questions, setQuestions] = useState<Level[]>([]);
   const [score, setScore] = useState(0);
   const [hp, setHp] = useState(3);
@@ -223,7 +225,7 @@ export default function GrammarSniper() {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       {/* HUD Bar (Thông tin điểm số, HP, câu hiện tại) */}
       <View style={styles.hudContainer}>
         <View style={styles.hudHeader}>

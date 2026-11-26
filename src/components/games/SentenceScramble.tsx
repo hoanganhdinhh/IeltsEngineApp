@@ -1,3 +1,4 @@
+import { useTheme } from '../../hooks/use-theme';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
@@ -28,6 +29,7 @@ const shuffleArray = <T,>(array: T[]): T[] => {
 };
 
 export default function SentenceScramble() {
+  const theme = useTheme();
   const [questions, setQuestions] = useState<QuestionItem[]>([]);
   const [currentLevel, setCurrentLevel] = useState<number>(0);
   const [wordsPool, setWordsPool] = useState<string[]>([]);
@@ -159,7 +161,7 @@ export default function SentenceScramble() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <ScrollView contentContainerStyle={styles.container}>
         {/* Header */}
         <View>
@@ -167,21 +169,24 @@ export default function SentenceScramble() {
             <View style={styles.badge}>
               <Text style={styles.badgeText}>Topic: {sentenceData.type}</Text>
             </View>
-            <Text style={styles.levelText}>
+            <Text style={[styles.levelText, { color: theme.textSecondary }]}>
               Level: {currentLevel + 1}/{questions.length}
             </Text>
           </View>
-          <Text style={styles.title}>
+          <Text style={[styles.title, { color: theme.text }]}>
             Tap the words below to arrange them into a complete sentence.
           </Text>
         </View>
 
         {/* KHUNG ĐÁP ÁN */}
         <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Your Answer:</Text>
-          <View style={styles.answerBox}>
+          <Text style={[styles.sectionLabel, { color: theme.text }]}>Your Answer:</Text>
+          <View style={[
+            styles.answerBox,
+            { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+          ]}>
             {selectedWords.length === 0 ? (
-              <Text style={styles.placeholderText}>
+              <Text style={[styles.placeholderText, { color: theme.textSecondary }]}>
                 Tap the words below to arrange them into a complete sentence.
               </Text>
             ) : (
@@ -200,15 +205,21 @@ export default function SentenceScramble() {
 
         {/* KHO MẢNH GHÉP */}
         <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Choice Pool:</Text>
-          <View style={styles.poolBox}>
+          <Text style={[styles.sectionLabel, { color: theme.text }]}>Choice Pool:</Text>
+          <View style={[
+            styles.poolBox,
+            { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+          ]}>
             {wordsPool.map((word, index) => (
               <TouchableOpacity
                 key={`pool-${word}-${index}`}
-                style={styles.poolWordChip}
+                style={[
+                  styles.poolWordChip,
+                  { backgroundColor: theme.input, borderColor: theme.border },
+                ]}
                 onPress={() => handleSelectWord(word, index)}
               >
-                <Text style={styles.poolWordText}>{word}</Text>
+                <Text style={[styles.poolWordText, { color: theme.text }]}>{word}</Text>
               </TouchableOpacity>
             ))}
           </View>

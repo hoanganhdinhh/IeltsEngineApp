@@ -21,12 +21,14 @@ import {
   signInWithCredential,
 } from 'firebase/auth';
 import { auth } from '../../firebaseConfig';
+import { useTheme } from '../hooks/use-theme';
 
 // Bắt buộc gọi dòng này để tự động đóng cửa sổ trình duyệt sau khi đăng nhập xong
 WebBrowser.maybeCompleteAuthSession();
 
 export default function LoginScreen() {
   const router = useRouter();
+  const theme = useTheme();
   const [isRegister, setIsRegister] = useState(false);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -112,20 +114,23 @@ export default function LoginScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: theme.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <View style={styles.card}>
-        <Text style={styles.logoText}>IELTS Engine</Text>
-        <Text style={styles.subtitle}>
+      <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+        <Text style={[styles.logoText, { color: theme.primary }]}>IELTS Engine</Text>
+        <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
           {isRegister ? 'Create your account to practice Writing & Speaking' : 'Login to continue practicing Writing & Speaking'}
         </Text>
 
         {isRegister && (
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Full Name</Text>
+            <Text style={[styles.label, { color: theme.text }]}>Full Name</Text>
             <TextInput
-              style={styles.input}
+              style={[
+                styles.input,
+                { backgroundColor: theme.input, borderColor: theme.border, color: theme.text },
+              ]}
               placeholder="Dinh Nguyen Hoang Anh"
               placeholderTextColor="#94a3b8"
               value={fullName}
@@ -135,9 +140,12 @@ export default function LoginScreen() {
         )}
 
         <View style={styles.inputGroup}>
-          <Text style={styles.label}>Email</Text>
+          <Text style={[styles.label, { color: theme.text }]}>Email</Text>
           <TextInput
-            style={styles.input}
+            style={[
+              styles.input,
+              { backgroundColor: theme.input, borderColor: theme.border, color: theme.text },
+            ]}
             placeholder="example@gmail.com"
             placeholderTextColor="#94a3b8"
             keyboardType="email-address"
@@ -148,9 +156,12 @@ export default function LoginScreen() {
         </View>
 
         <View style={styles.inputGroup}>
-          <Text style={styles.label}>Password</Text>
+          <Text style={[styles.label, { color: theme.text }]}>Password</Text>
           <TextInput
-            style={styles.input}
+            style={[
+              styles.input,
+              { backgroundColor: theme.input, borderColor: theme.border, color: theme.text },
+            ]}
             placeholder="Minimum 8 characters"
             placeholderTextColor="#94a3b8"
             secureTextEntry
@@ -177,17 +188,17 @@ export default function LoginScreen() {
         {/* Dải phân cách HOẶC */}
         <View style={styles.dividerRow}>
           <View style={styles.dividerLine} />
-          <Text style={styles.dividerText}>OR</Text>
+          <Text style={[styles.dividerText, { color: theme.textSecondary }]}>OR</Text>
           <View style={styles.dividerLine} />
         </View>
 
         {/* Nút Đăng nhập bằng Google */}
         <TouchableOpacity
-          style={styles.googleBtn}
+          style={[styles.googleBtn, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}
           disabled={!request || loading}
           onPress={handleGoogleAuth}
         >
-          <Text style={styles.googleBtnText}>G  Continue with Google</Text>
+          <Text style={[styles.googleBtnText, { color: theme.text }]}>G  Continue with Google</Text>
         </TouchableOpacity>
 
         {/* Chuyển đổi Đăng nhập / Đăng ký */}
@@ -195,7 +206,7 @@ export default function LoginScreen() {
           style={styles.switchBtn}
           onPress={() => setIsRegister(!isRegister)}
         >
-          <Text style={styles.switchText}>
+          <Text style={[styles.switchText, { color: theme.primary }]}>
             {isRegister
               ? 'Already have an account? Login'
               : 'Don’t have an account? Register'}

@@ -11,6 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 // Lưu ý: Kiểm tra lại đường dẫn tương đối tới file gamedetail của bạn
 import { game_DATA } from '../../../data/gamedetail';
+import { useTheme } from '../../../hooks/use-theme';
 
 const TAG_STYLES: Record<string, { bg: string; text: string }> = {
   blue: { bg: '#dbeafe', text: '#1d4ed8' },
@@ -24,6 +25,7 @@ const TAG_STYLES: Record<string, { bg: string; text: string }> = {
 export default function GameDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const theme = useTheme();
 
   const game = game_DATA.find((g) => g.id === Number(id));
   const [howToPlay, objective] = game?.desc.split(/•\s*Goal:\s*/i) || [];
@@ -38,7 +40,7 @@ export default function GameDetail() {
 
   if (!game) {
     return (
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
         <View style={styles.emptyContainer}>
           <Text style={styles.emptyIcon}>⚠️</Text>
           <Text style={styles.emptyTitle}>Game not found!</Text>
@@ -53,19 +55,22 @@ export default function GameDetail() {
   const tagStyle = (game.tagColor && TAG_STYLES[game.tagColor]) || TAG_STYLES.default;
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
         {/* Nút quay lại */}
         <TouchableOpacity style={styles.backLink} onPress={handleBack}>
-          <ArrowLeft color="#475569" size={18} />
-          <Text style={styles.backLinkText}>Back to Game Center</Text>
+          <ArrowLeft color={theme.textSecondary} size={18} />
+          <Text style={[styles.backLinkText, { color: theme.textSecondary }]}>Back to Game Center</Text>
         </TouchableOpacity>
 
         {/* Thẻ nội dung chính */}
-        <View style={styles.card}>
+        <View style={[
+          styles.card,
+          { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+        ]}>
           {/* Phần Visual / Icon */}
           <View style={styles.visualBox}>
             <Text style={styles.gameEmoji}>{game.icon}</Text>
@@ -89,15 +94,18 @@ export default function GameDetail() {
           </View>
 
           {/* Tiêu đề Game */}
-          <Text style={styles.title}>{game.title}</Text>
+          <Text style={[styles.title, { color: theme.text }]}>{game.title}</Text>
 
           {/* Khối hướng dẫn chơi */}
           <View style={styles.instructionsWrapper}>
-            <View style={styles.instructionBlock}>
+            <View style={[
+              styles.instructionBlock,
+              { backgroundColor: theme.input, borderColor: theme.border },
+            ]}>
               <Text style={styles.instructionIcon}>🎯</Text>
               <View style={styles.instructionTextCol}>
-                <Text style={styles.instructionTitle}>How to Play</Text>
-                <Text style={styles.instructionBody}>
+                <Text style={[styles.instructionTitle, { color: theme.text }]}>How to Play</Text>
+                <Text style={[styles.instructionBody, { color: theme.textSecondary }]}>
                   {howToPlay?.replace(/^•\s*How to play:\s*/i, '').trim() ||
                     'Complete the challenge to earn points and improve your IELTS skills.'}
                 </Text>
@@ -105,11 +113,14 @@ export default function GameDetail() {
             </View>
 
             {objective && (
-              <View style={styles.instructionBlock}>
+              <View style={[
+                styles.instructionBlock,
+                { backgroundColor: theme.input, borderColor: theme.border },
+              ]}>
                 <Text style={styles.instructionIcon}>💡</Text>
                 <View style={styles.instructionTextCol}>
-                  <Text style={styles.instructionTitle}>Objective</Text>
-                  <Text style={styles.instructionBody}>{objective.trim()}</Text>
+                  <Text style={[styles.instructionTitle, { color: theme.text }]}>Objective</Text>
+                  <Text style={[styles.instructionBody, { color: theme.textSecondary }]}>{objective.trim()}</Text>
                 </View>
               </View>
             )}
@@ -118,13 +129,13 @@ export default function GameDetail() {
           {/* Meta Info */}
           <View style={styles.metaRow}>
             <View style={styles.metaChip}>
-              <Text style={styles.metaText}>⏱ 5-10 mins</Text>
+              <Text style={[styles.metaText, { color: theme.textSecondary }]}>⏱ 5-10 mins</Text>
             </View>
             <View style={styles.metaChip}>
-              <Text style={styles.metaText}>✦ Learn IELTS</Text>
+              <Text style={[styles.metaText, { color: theme.textSecondary }]}>✦ Learn IELTS</Text>
             </View>
             <View style={styles.metaChip}>
-              <Text style={styles.metaText}>↗ Has scoring</Text>
+              <Text style={[styles.metaText, { color: theme.textSecondary }]}>↗ Has scoring</Text>
             </View>
           </View>
 

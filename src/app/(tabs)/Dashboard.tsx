@@ -5,7 +5,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  Platform,
+  useColorScheme,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -25,6 +25,7 @@ import {
 import { SafeAreaView} from 'react-native-safe-area-context';
 import { db } from '../../../firebaseConfig';
 import { collection, getCountFromServer } from 'firebase/firestore';
+import { useTheme } from '../../hooks/use-theme';
 
 type GameRouteId = 2 | 4 | 5 | 6 | 7 | 8 | 9;
 
@@ -114,6 +115,8 @@ const MINI_GAMES: GameMenuItem[] = [
 
 export default function Dashboard() {
   const router = useRouter();
+  const theme = useTheme();
+  const isDark = useColorScheme() === 'dark';
   const [questionCounts, setQuestionCounts] = useState<Record<number, number | null>>({});
   const [totalQuestions, setTotalQuestions] = useState<number | null>(null);
   const [statsLoaded, setStatsLoaded] = useState(false);
@@ -169,9 +172,12 @@ export default function Dashboard() {
   }, []);
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar style={Platform.OS === 'ios' ? 'dark' : 'light'} />
-      <ScrollView contentContainerStyle={styles.scrollContainer}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <ScrollView
+        style={{ backgroundColor: theme.background }}
+        contentContainerStyle={styles.scrollContainer}
+      >
         {/* TOP HEADER & USER STATS */}
         <View style={styles.headerBanner}>
           <View style={styles.headerTopRow}>
@@ -208,7 +214,7 @@ export default function Dashboard() {
 
         {/* SECTION 1: IELTS SPEAKING AI */}
         <View style={styles.sectionContainer}>
-          <Text style={styles.sectionHeading}>Practice IELTS Speaking with AI</Text>
+          <Text style={[styles.sectionHeading, { color: theme.text }]}>Practice IELTS Speaking with AI</Text>
 
           {/* Card 1: Chấm điểm AI trực tiếp qua API */}
           <TouchableOpacity
@@ -235,7 +241,10 @@ export default function Dashboard() {
 
           {/* Card 2: Speaking Part 2 practice */}
           <TouchableOpacity
-            style={styles.speakingSecondaryCard}
+            style={[
+              styles.speakingSecondaryCard,
+              { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+            ]}
             activeOpacity={0.85}
             onPress={() => router.push('/IeltsSpeaking')}
           >
@@ -243,10 +252,10 @@ export default function Dashboard() {
               <Mic size={22} color="#DC2626" />
             </View>
             <View style={styles.speakingTextContent}>
-              <Text style={styles.speakingSecondaryTitle}>
+              <Text style={[styles.speakingSecondaryTitle, { color: theme.text }]}>
                 Speaking Part 2 Cue Card
               </Text>
-              <Text style={styles.speakingSecondaryDesc}>
+              <Text style={[styles.speakingSecondaryDesc, { color: theme.textSecondary }]}>
                 Practice with random IELTS Speaking Part 2 cue cards and get tips for your answer.
               </Text>
             </View>
@@ -257,7 +266,7 @@ export default function Dashboard() {
         {/* SECTION 2: KHO MINI-GAMES TƯƠNG TÁC */}
         <View style={styles.sectionContainer}>
           <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionHeading}>🎮 Kho Mini-Games IELTS</Text>
+            <Text style={[styles.sectionHeading, { color: theme.text }]}>🎮 Kho Mini-Games IELTS</Text>
             <Text style={styles.liveSyncText}>
               {statsError
                 ? '● Lỗi tải Firebase'
@@ -274,7 +283,10 @@ export default function Dashboard() {
               return (
                 <TouchableOpacity
                   key={game.id}
-                  style={styles.gameCard}
+                  style={[
+                    styles.gameCard,
+                    { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+                  ]}
                   activeOpacity={0.82}
                   onPress={() =>
                     router.push({
@@ -292,22 +304,27 @@ export default function Dashboard() {
                     >
                       {game.icon}
                     </View>
-                    <View style={styles.skillPill}>
+                    <View
+                      style={[
+                        styles.skillPill,
+                        { backgroundColor: theme.input, borderColor: theme.border },
+                      ]}
+                    >
                       <Text style={[styles.skillPillText, { color: game.color }]}>
                         {game.skillTag}
                       </Text>
                     </View>
                   </View>
 
-                  <Text style={styles.gameTitle} numberOfLines={1}>
+                  <Text style={[styles.gameTitle, { color: theme.text }]} numberOfLines={1}>
                     {game.title}
                   </Text>
-                  <Text style={styles.gameSubtitle} numberOfLines={2}>
+                  <Text style={[styles.gameSubtitle, { color: theme.textSecondary }]} numberOfLines={2}>
                     {game.subtitle}
                   </Text>
 
-                  <View style={styles.gameCardFooter}>
-                    <Text style={styles.questionCountText}>
+                  <View style={[styles.gameCardFooter, { borderTopColor: theme.border }]}>
+                    <Text style={[styles.questionCountText, { color: theme.textSecondary }]}>
                       {count === undefined
                         ? 'Đang tải...'
                         : count === null
