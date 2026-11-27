@@ -10,6 +10,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 // Lưu ý: Kiểm tra lại đường dẫn tương đối tới file gamedetail của bạn
+import SubscriptionGate from '../../../components/SubscriptionGate';
 import { game_DATA } from '../../../data/gamedetail';
 import { useTheme } from '../../../hooks/use-theme';
 
@@ -22,7 +23,15 @@ const TAG_STYLES: Record<string, { bg: string; text: string }> = {
   default: { bg: '#e2e8f0', text: '#334155' },
 };
 
-export default function GameDetail() {
+export default function GameDetailRoute() {
+  return (
+    <SubscriptionGate>
+      <GameDetail />
+    </SubscriptionGate>
+  );
+}
+
+function GameDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const theme = useTheme();

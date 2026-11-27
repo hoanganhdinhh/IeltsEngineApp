@@ -25,6 +25,16 @@ In the output, you'll find options to open the app in a
 
 You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
 
+## Google sign-in setup
+
+Android Google sign-in requires an Android OAuth client ID. Create one in the same Google Cloud project as Firebase, using the Android package name from `app.json` and the SHA-1 fingerprint for the app's signing certificate. Enable Google as a sign-in provider in Firebase Authentication, then set the client ID in the root `.env.local` file and in the EAS environment for cloud builds:
+
+```env
+EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID=your_android_oauth_client_id
+```
+
+The Android Google sign-in button stays unavailable until this client ID is configured.
+
 ## Get a fresh project
 
 When you're ready, run:
@@ -54,3 +64,39 @@ Join our community of developers creating universal apps.
 
 - [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
 - [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+
+## Premium bank transfer setup
+
+Premium costs 199,000 VND for 30 days. The app creates a pending Firestore transaction and displays a VietQR transfer code. After the user reports the transfer, an admin must verify the money arrived before granting Premium.
+
+Set the receiving account details in the root `.env.local` file and in the EAS environment for cloud builds:
+
+```env
+EXPO_PUBLIC_VIETQR_BANK_ID=MB
+EXPO_PUBLIC_VIETQR_ACCOUNT_NO=your_receiving_account_number
+EXPO_PUBLIC_VIETQR_ACCOUNT_NAME=YOUR_ACCOUNT_HOLDER_NAME
+```
+
+These are public recipient details embedded in the app, not banking credentials. The QR image is loaded from VietQR's image service and includes the transfer amount and unique order code.
+
+The copy buttons use the native `expo-clipboard` module. After installing or changing this dependency, rebuild and reinstall the iOS development client before using copy:
+
+```bash
+npx eas-cli@latest build --profile development --platform ios
+```
+
+Then start Metro with `npx expo start` and open the new build.
+
+The client only creates transactions with `pending` status and can report them for review as `pending_review`. It never marks a payment as paid and never activates a subscription. After verifying the transfer, an admin should mark the transaction `paid` and set `subscriptions/{uid}` to `plan: premium`, `status: active`, and `currentPeriodEnd` to a Firestore Timestamp 30 days in the future. The subscription listener then unlocks Games.
+
+## Firebase security rules
+
+The repository includes `firestore.rules` and `storage.rules`, mapped in `firebase.json`. Firestore defaults to denying access; game content and the leaderboard are readable, leaderboard entries are create-only, users can access their own user/OTP documents, and transfer requests are scoped to their owner. A client can only create a fixed-price pending transfer and report it for review. Client writes to `subscriptions` and paid transactions are denied; activate Premium only after verifying the bank transfer using a trusted admin workflow.
+
+Deploy to the intended Firebase project with:
+
+```bash
+firebase deploy --only firestore:rules,storage
+```
+
+This replaces the deployed rules for those services. Confirm the selected Firebase project before deploying. Any additional collections used by other app features must be explicitly added to the rules rather than covered by a permissive catch-all.

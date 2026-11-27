@@ -1,6 +1,7 @@
 // src/app/games/[id]/index.tsx
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import SubscriptionGate from '../../../components/SubscriptionGate';
 import DataPickerGame from '../../../components/games/DataPickerGame';
 import BrainstormBlink from '../../../components/games/BrainstormBlink';
 import GrammarSniper from '../../../components/games/GrammarSniper';
@@ -13,7 +14,15 @@ import ParagraphPuzzle from '../../../components/games/ParagraphPuzzle';
 import ParaphraseSprint from '../../../components/games/ParaphraseSprint';
 import { useTheme } from '../../../hooks/use-theme';
 
-export default function PlayGameScreen() {
+export default function PlayGameRoute() {
+  return (
+    <SubscriptionGate>
+      <PlayGameScreen />
+    </SubscriptionGate>
+  );
+}
+
+function PlayGameScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const theme = useTheme();

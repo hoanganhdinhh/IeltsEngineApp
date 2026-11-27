@@ -26,6 +26,57 @@ import { useTheme } from '../hooks/use-theme';
 // Bắt buộc gọi dòng này để tự động đóng cửa sổ trình duyệt sau khi đăng nhập xong
 WebBrowser.maybeCompleteAuthSession();
 
+function GoogleSignInButton({
+  androidClientId,
+  disabled,
+  onLoadingChange,
+  onIdToken,
+}: {
+  androidClientId: string | undefined;
+  disabled: boolean;
+  onLoadingChange: (loading: boolean) => void;
+  onIdToken: (idToken: string) => Promise<void>;
+}) {
+  const theme = useTheme();
+  const [request, , promptAsync] = Google.useIdTokenAuthRequest({
+    webClientId: '109228339858-vg9ol961908j5j4bulelvekp9lqboppb.apps.googleusercontent.com',
+    iosClientId: '109228339858-vg9ol961908j5j4bulelvekp9lqboppb.apps.googleusercontent.com',
+    androidClientId: '109228339858-vg9ol961908j5j4bulelvekp9lqboppb.apps.googleusercontent.com',
+  });
+
+  const handlePress = async () => {
+    if (!request || disabled) return;
+
+    onLoadingChange(true);
+    try {
+      const result = await promptAsync();
+      if (result.type === 'success') {
+        await onIdToken(result.params.id_token);
+      }
+    } catch (error) {
+      console.error('Error signing in with Google:', error);
+      Alert.alert('Error', 'Could not authenticate with Google.');
+    } finally {
+      onLoadingChange(false);
+    }
+  };
+
+  return (
+    <TouchableOpacity
+      style={[
+        styles.googleBtn,
+        { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+      ]}
+      disabled={!request || disabled}
+      onPress={handlePress}
+    >
+      <Text style={[styles.googleBtnText, { color: theme.text }]}>
+        G  Continue with Google
+      </Text>
+    </TouchableOpacity>
+  );
+}
+
 export default function LoginScreen() {
   const router = useRouter();
   const theme = useTheme();
@@ -34,33 +85,12 @@ export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const androidClientId = process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID;
 
-  // Cấu hình Google Auth Request
-  const [request, , promptAsync] = Google.useIdTokenAuthRequest({
-    // Dán Web Client ID lấy ở Bước 1 vào đây
-    webClientId: '109228339858-vg9ol961908j5j4bulelvekp9lqboppb.apps.googleusercontent.com',
-    // Nếu bạn build app riêng cho iOS/Android sau này thì điền thêm 2 dòng dưới:
-    iosClientId: '109228339858-vg9ol961908j5j4bulelvekp9lqboppb.apps.googleusercontent.com',
-    // androidClientId: 'YOUR_ANDROID_CLIENT_ID',
-  });
-
-  const handleGoogleAuth = async () => {
-    if (!request || loading) return;
-
-    setLoading(true);
-    try {
-      const result = await promptAsync();
-      if (result.type !== 'success') return;
-
-      const credential = GoogleAuthProvider.credential(result.params.id_token);
-      await signInWithCredential(auth, credential);
-      router.replace('/');
-    } catch (error) {
-      console.error('Error signing in with Google:', error);
-      Alert.alert('Error', 'Could not authenticate with Google.');
-    } finally {
-      setLoading(false);
-    }
+  const handleGoogleIdToken = async (idToken: string) => {
+    const credential = GoogleAuthProvider.credential(idToken);
+    await signInWithCredential(auth, credential);
+    router.replace('/');
   };
 
   // Đăng nhập / Đăng ký bằng Email & Mật khẩu
@@ -192,14 +222,19 @@ export default function LoginScreen() {
           <View style={styles.dividerLine} />
         </View>
 
-        {/* Nút Đăng nhập bằng Google */}
-        <TouchableOpacity
-          style={[styles.googleBtn, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}
-          disabled={!request || loading}
-          onPress={handleGoogleAuth}
-        >
-          <Text style={[styles.googleBtnText, { color: theme.text }]}>G  Continue with Google</Text>
-        </TouchableOpacity>
+        {Platform.OS === 'android' && !androidClientId ? (
+          <Text style={[styles.googleConfigNote, { color: theme.textSecondary }]}>
+            Google sign-in needs an Android OAuth client ID. Configure
+            EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID to enable it.
+          </Text>
+        ) : (
+          <GoogleSignInButton
+            androidClientId={androidClientId}
+            disabled={loading}
+            onLoadingChange={setLoading}
+            onIdToken={handleGoogleIdToken}
+          />
+        )}
 
         {/* Chuyển đổi Đăng nhập / Đăng ký */}
         <TouchableOpacity
@@ -308,6 +343,11 @@ const styles = StyleSheet.create({
     color: '#1e293b',
     fontSize: 15,
     fontWeight: '700',
+  },
+  googleConfigNote: {
+    textAlign: 'center',
+    fontSize: 13,
+    lineHeight: 18,
   },
   switchBtn: {
     marginTop: 18,

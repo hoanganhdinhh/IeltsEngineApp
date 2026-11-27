@@ -76,10 +76,12 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 import { useColorScheme } from 'react-native';
 import { Colors } from '../../constants/theme';
+import { useSubscription } from '../../contexts/subscription-context';
 
 export default function TabLayout() {
   const isDark = useColorScheme() === 'dark';
   const theme = Colors[isDark ? 'dark' : 'light'];
+  const { hasPremiumAccess } = useSubscription();
 
   return (
     <NativeTabs
@@ -93,30 +95,35 @@ export default function TabLayout() {
         }}
     >
       {/* Tab 1: Dashboard */}
-      <NativeTabs.Trigger name="Dashboard">
+      <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Dashboard</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="house" md="home" />
       </NativeTabs.Trigger>
 
-        {/* Tab 1: Writing */}
-      <NativeTabs.Trigger name="index">
+        {/* Tab 2: Writing */}
+      <NativeTabs.Trigger name="writing">
         <NativeTabs.Trigger.Label>Writing</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="square.and.pencil" md="edit" />
       </NativeTabs.Trigger>
 
-      {/* Tab 1: Speaking */}
-      <NativeTabs.Trigger name="IeltsSpeaking">
+      {/* Tab 3: Speaking */}
+      <NativeTabs.Trigger name="speaking">
         <NativeTabs.Trigger.Label>Speaking</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="mic" md="mic" />
       </NativeTabs.Trigger>
 
-      {/* Tab 2: Games */}
-      <NativeTabs.Trigger name="explore">
-        <NativeTabs.Trigger.Label>Games</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="gamecontroller.fill" md="sports_esports" />
+      {/* Tab 4: This tab becomes the plans page until Premium access is active. */}
+      <NativeTabs.Trigger name="games">
+        <NativeTabs.Trigger.Label>
+          {hasPremiumAccess ? 'Games' : 'Plans'}
+        </NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          sf={hasPremiumAccess ? 'gamecontroller.fill' : 'creditcard'}
+          md={hasPremiumAccess ? 'sports_esports' : 'sell'}
+        />
       </NativeTabs.Trigger>
 
-      {/* Tab 3: Settings */}
+      {/* Tab 5: Settings */}
       <NativeTabs.Trigger name="settings">
         <NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="gearshape.fill" md="settings" />

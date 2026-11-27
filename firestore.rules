@@ -1,0 +1,108 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    match /users/{userId} {
+      allow read, write: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    match /otp_verifications/{userId} {
+      allow read, write: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    match /transactions/{transactionId} {
+      allow get, list: if isSignedIn()
+        && resource.data.userId == request.auth.uid;
+
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasAll([
+          'userId',
+          'plan',
+          'planName',
+          'amount',
+          'orderCode',
+          'status',
+          'paymentMethod',
+          'createdAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'userId',
+          'plan',
+          'planName',
+          'amount',
+          'orderCode',
+          'status',
+          'paymentMethod',
+          'createdAt'
+        ])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.plan == 'premium'
+        && request.resource.data.planName == 'Premium'
+        && request.resource.data.amount == 199000
+        && request.resource.data.orderCode is string
+        && request.resource.data.orderCode.matches('^IELTS [A-Z0-9]{8}$')
+        && request.resource.data.status == 'pending'
+        && request.resource.data.paymentMethod == 'vietqr'
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if isSignedIn()
+        && resource.data.userId == request.auth.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.status == 'pending_review'
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'transferReportedAt'])
+        && request.resource.data.transferReportedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    match /subscriptions/{userId} {
+      allow get: if isSignedIn() && request.auth.uid == userId;
+      allow list, write: if false;
+    }
+
+    match /leaderboard/{entryId} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasAll([
+          'name',
+          'score',
+          'createdAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'name',
+          'score',
+          'createdAt'
+        ])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 50
+        && request.resource.data.score is int
+        && request.resource.data.score >= 0
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    match /{collectionName}/{documentId} {
+      allow get, list: if collectionName in [
+        'BrainstormBlinkGame',
+        'CollocationTetrisGame',
+        'GrammarSniperGame',
+        'LinkerChainGame',
+        'ParagraphPuzzleGame',
+        'ParaphraseSprintGame',
+        'PickerGame',
+        'PunctuationMazeGame',
+        'SentenceScrambleGame',
+        'VocabGamequestions'
+      ];
+      allow write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

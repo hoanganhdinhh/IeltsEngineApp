@@ -15,6 +15,7 @@ import { ArrowRight, Search } from 'lucide-react-native';
 
 import { CATEGORIES, game_DATA } from '../../data/gamedetail';
 import { useTheme } from '../../hooks/use-theme';
+import SubscriptionGate from '../../components/SubscriptionGate';
 
 // Bảng màu map tương ứng với game.tagColor từ web
 const TAG_STYLES = {
@@ -26,7 +27,15 @@ const TAG_STYLES = {
   default: { bg: '#e2e8f0', text: '#334155' },
 };
 
-export default function GameMenu() {
+export default function GameMenuRoute() {
+  return (
+    <SubscriptionGate>
+      <GameMenu />
+    </SubscriptionGate>
+  );
+}
+
+function GameMenu() {
   // const navigation = useNavigation();
   const router = useRouter();
   const theme = useTheme();

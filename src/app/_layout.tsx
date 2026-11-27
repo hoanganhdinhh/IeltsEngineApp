@@ -6,6 +6,7 @@ import { ActivityIndicator, Appearance, StyleSheet, View, useColorScheme } from 
 import { StatusBar } from 'expo-status-bar';
 import { auth } from '../../firebaseConfig';
 import { Colors, THEME_STORAGE_KEY } from '../constants/theme';
+import { SubscriptionProvider } from '../contexts/subscription-context';
 
 export default function RootLayout() {
   const router = useRouter();
@@ -63,32 +64,35 @@ export default function RootLayout() {
   }, [currentRoute, initializing, router, user]);
 
   return (
-    <>
-      <StatusBar style={isDark ? 'light' : 'dark'} />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: theme.background },
-        }}
-      >
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="login" />
-        <Stack.Screen name="verifyotp" />
-        <Stack.Screen name="games/[id]/detail" />
-        <Stack.Screen name="games/[id]/index" />
-      </Stack>
-      {initializing && (
-        <View
-          style={[
-            StyleSheet.absoluteFill,
-            styles.loadingScreen,
-            { backgroundColor: theme.background },
-          ]}
+    <SubscriptionProvider userId={user?.uid ?? null} authReady={!initializing}>
+      <>
+        <StatusBar style={isDark ? 'light' : 'dark'} />
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: theme.background },
+          }}
         >
-          <ActivityIndicator size="large" color="#2563eb" />
-        </View>
-      )}
-    </>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="login" />
+          <Stack.Screen name="verifyotp" />
+          <Stack.Screen name="transactions" />
+          <Stack.Screen name="games/[id]/detail" />
+          <Stack.Screen name="games/[id]/index" />
+        </Stack>
+        {initializing && (
+          <View
+            style={[
+              StyleSheet.absoluteFill,
+              styles.loadingScreen,
+              { backgroundColor: theme.background },
+            ]}
+          >
+            <ActivityIndicator size="large" color="#2563eb" />
+          </View>
+        )}
+      </>
+    </SubscriptionProvider>
   );
 }
 
