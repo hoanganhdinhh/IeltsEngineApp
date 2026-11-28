@@ -31,6 +31,22 @@ type GameState = 'START' | 'PLAYING' | 'FINISHED';
 
 export default function ParaphraseSprint() {
   const theme = useTheme();
+  const isDark = theme.background === '#0d1822';
+  const statusColors = isDark
+    ? {
+        success: { background: '#123b2e', border: '#34d399', text: '#a7f3d0', icon: '#6ee7b7' },
+        error: { background: '#3f2027', border: '#fb7185', text: '#fecdd3', icon: '#fda4af' },
+      }
+    : {
+        success: { background: '#dcfce7', border: '#16a34a', text: '#166534', icon: '#15803d' },
+        error: { background: '#fee2e2', border: '#dc2626', text: '#991b1b', icon: '#b91c1c' },
+      };
+  const timerColors = isDark
+    ? { safe: '#6ee7b7', danger: '#fda4af' }
+    : { safe: '#047857', danger: '#be123c' };
+  const goldColor = isDark ? '#fbbf24' : '#8a5a00';
+  const playerCarColor = isDark ? '#34d399' : '#047857';
+  const rivalCarColor = isDark ? '#fb7185' : '#b91c1c';
   const [questions, setQuestions] = useState<Question[]>([]);
   const [gameState, setGameState] = useState<GameState>('START');
   const [currentIdx, setCurrentIdx] = useState<number>(0);
@@ -43,6 +59,7 @@ export default function ParaphraseSprint() {
   const [loading, setLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string>('');
 
+  const timerColor = timeLeft <= 5 ? timerColors.danger : timerColors.safe;
   const currentQuestion: Question | undefined = questions[currentIdx];
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const finishTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -192,13 +209,18 @@ export default function ParaphraseSprint() {
   const renderHighlightedSentence = (sentence: string, underlined: string) => {
     const underlinedIndex = sentence.indexOf(underlined);
     if (!underlined || underlinedIndex === -1) {
-      return <Text style={styles.sentenceText}>{sentence}</Text>;
+      return <Text style={[styles.sentenceText, { color: theme.text }]}>{sentence}</Text>;
     }
 
     return (
-      <Text style={styles.sentenceText}>
+      <Text style={[styles.sentenceText, { color: theme.text }]}>
         {sentence.slice(0, underlinedIndex)}
-        <Text style={styles.underlinedWord}> {underlined} </Text>
+        <Text style={[
+          styles.underlinedWord,
+          { color: theme.primary, backgroundColor: theme.backgroundSelected },
+        ]}>
+          {' '}{underlined}{' '}
+        </Text>
         {sentence.slice(underlinedIndex + underlined.length)}
       </Text>
     );
@@ -206,17 +228,17 @@ export default function ParaphraseSprint() {
 
   if (loading) {
     return (
-      <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color="#6366F1" />
-        <Text style={styles.loadingText}>Loading...</Text>
+      <View style={[styles.centerContainer, { backgroundColor: theme.background }]}>
+        <ActivityIndicator size="large" color={theme.primary} />
+        <Text style={[styles.loadingText, { color: theme.textSecondary }]}>Loading...</Text>
       </View>
     );
   }
 
   if (loadError || !currentQuestion) {
     return (
-      <View style={styles.centerContainer}>
-        <Text style={styles.errorText}>
+      <View style={[styles.centerContainer, { backgroundColor: theme.background }]}>
+        <Text style={[styles.errorText, { color: theme.text }]}>
           {loadError || 'Cannot find any Paraphrase Sprint questions.'}
         </Text>
       </View>
@@ -229,34 +251,35 @@ export default function ParaphraseSprint() {
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         {/* HEADER BAR */}
-        <View style={styles.header}>
-          <View>
-            <Text style={styles.headerTitle}>PARAPHRASE SPRINT</Text>
-            <Text style={styles.headerSubtitle}>
+        <View style={[
+          styles.header,
+          { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+        ]}>
+          <View style={styles.headerTitles}>
+            <Text style={[styles.headerTitle, { color: theme.primary }]}>PARAPHRASE SPRINT</Text>
+            <Text style={[styles.headerSubtitle, { color: theme.textSecondary }]}>
               IELTS LEXICAL RESOURCE SPEEDRUN
             </Text>
           </View>
 
           {gameState === 'PLAYING' && (
             <View style={styles.headerStats}>
-              <View style={styles.timerBox}>
+              <View style={[
+                styles.timerBox,
+                { backgroundColor: theme.background, borderColor: theme.border },
+              ]}>
                 <Clock
                   size={18}
-                  color={timeLeft <= 5 ? '#EF4444' : '#34D399'}
+                  color={timerColor}
                 />
-                <Text
-                  style={[
-                    styles.timerText,
-                    timeLeft <= 5 && styles.timerTextDanger,
-                  ]}
-                >
+                <Text style={[styles.timerText, { color: timerColor }]}>
                   {timeLeft}s
                 </Text>
               </View>
 
               <View style={styles.progressInfo}>
-                <Text style={styles.progressLabel}>CÂU HỎI</Text>
-                <Text style={styles.progressValue}>
+                <Text style={[styles.progressLabel, { color: theme.textSecondary }]}>QUESTION</Text>
+                <Text style={[styles.progressValue, { color: theme.primary }]}>
                   {currentIdx + 1} / {questions.length}
                 </Text>
               </View>
@@ -267,20 +290,23 @@ export default function ParaphraseSprint() {
         {/* MÀN HÌNH BẮT ĐẦU */}
         {gameState === 'START' && (
           <View style={styles.startContainer}>
-            <View style={styles.introCard}>
-              <Trophy size={48} color="#FBBF24" />
-              <Text style={styles.introTitle}>Paraphrase Sprint</Text>
-              <Text style={styles.introDesc}>
+            <View style={[
+              styles.introCard,
+              { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+            ]}>
+              <Trophy size={48} color={goldColor} />
+              <Text style={[styles.introTitle, { color: theme.text }]}>Paraphrase Sprint</Text>
+              <Text style={[styles.introDesc, { color: theme.textSecondary }]}>
                 Test your paraphrasing skills in a fast-paced race against an AI opponent! Choose the best paraphrase for the underlined phrase in each sentence. Each correct answer moves your car forward, while mistakes give your AI rival a chance to catch up. Can you reach the finish line first and achieve a high band score?
               </Text>
             </View>
 
             <TouchableOpacity
-              style={styles.startButton}
+              style={[styles.startButton, { backgroundColor: theme.primary }]}
               activeOpacity={0.85}
               onPress={startGame}
             >
-              <Text style={styles.startButtonText}>Begin</Text>
+              <Text style={[styles.startButtonText, { color: theme.background }]}>Begin</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -289,12 +315,18 @@ export default function ParaphraseSprint() {
         {gameState === 'PLAYING' && (
           <View style={styles.playingContainer}>
             {/* ĐƯỜNG ĐUA XE (RACE TRACK) */}
-            <View style={styles.raceTrackCard}>
+            <View style={[
+              styles.raceTrackCard,
+              { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+            ]}>
               {/* Làn đua của người chơi */}
-              <View style={styles.lane}>
-                <View style={[styles.startLine, styles.playerStartLine]} />
-                <Text style={styles.laneLabel}>YOU</Text>
-                <Text style={styles.finishLabel}>FINISH</Text>
+              <View style={[
+                styles.lane,
+                { backgroundColor: theme.background, borderColor: theme.border },
+              ]}>
+                <View style={[styles.startLine, { backgroundColor: playerCarColor }]} />
+                <Text style={[styles.laneLabel, { color: theme.textSecondary }]}>YOU</Text>
+                <Text style={[styles.finishLabel, { color: theme.text }]}>FINISH</Text>
 
                 <View
                   style={[
@@ -302,9 +334,12 @@ export default function ParaphraseSprint() {
                     { left: `${Math.min(72, playerProgress * 0.72)}%` },
                   ]}
                 >
-                  <Car size={30} color="#34D399" />
-                  <View style={styles.playerBandBadge}>
-                    <Text style={styles.playerBandText}>
+                  <Car size={30} color={playerCarColor} />
+                  <View style={[
+                    styles.playerBandBadge,
+                    { backgroundColor: statusColors.success.background, borderColor: statusColors.success.border },
+                  ]}>
+                    <Text style={[styles.playerBandText, { color: statusColors.success.text }]}>
                       Band {Math.min(9, score + 5)}.0
                     </Text>
                   </View>
@@ -312,10 +347,13 @@ export default function ParaphraseSprint() {
               </View>
 
               {/* Làn đua của đối thủ AI */}
-              <View style={styles.lane}>
-                <View style={[styles.startLine, styles.rivalStartLine]} />
-                <Text style={styles.laneLabel}>AI RIVAL</Text>
-                <Text style={styles.finishLabel}>FINISH</Text>
+              <View style={[
+                styles.lane,
+                { backgroundColor: theme.background, borderColor: theme.border },
+              ]}>
+                <View style={[styles.startLine, { backgroundColor: rivalCarColor }]} />
+                <Text style={[styles.laneLabel, { color: theme.textSecondary }]}>AI RIVAL</Text>
+                <Text style={[styles.finishLabel, { color: theme.text }]}>FINISH</Text>
 
                 <View
                   style={[
@@ -323,17 +361,23 @@ export default function ParaphraseSprint() {
                     { left: `${Math.min(72, rivalProgress * 0.72)}%` },
                   ]}
                 >
-                  <Car size={30} color="#FB7185" />
-                  <View style={styles.rivalBandBadge}>
-                    <Text style={styles.rivalBandText}>AI</Text>
+                  <Car size={30} color={rivalCarColor} />
+                  <View style={[
+                    styles.rivalBandBadge,
+                    { backgroundColor: statusColors.error.background, borderColor: statusColors.error.border },
+                  ]}>
+                    <Text style={[styles.rivalBandText, { color: statusColors.error.text }]}>AI</Text>
                   </View>
                 </View>
               </View>
             </View>
 
             {/* THẺ CÂU HỎI */}
-            <View style={styles.questionCard}>
-              <Text style={styles.questionPrompt}>
+            <View style={[
+              styles.questionCard,
+              { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+            ]}>
+              <Text style={[styles.questionPrompt, { color: theme.textSecondary }]}>
                 Choose the best paraphrase for the underlined phrase:
               </Text>
               {renderHighlightedSentence(
@@ -346,18 +390,22 @@ export default function ParaphraseSprint() {
             <View style={styles.optionsList}>
               {currentQuestion.options.map((option, idx) => {
                 const isSelected = selectedAnswer?.text === option.text;
-                let cardStyle = styles.optionDefault;
-                let textStyle = styles.optionTextDefault;
+                let optionBackground: string = theme.backgroundElement;
+                let optionBorder: string = theme.border;
+                let optionColor: string = theme.text;
+                let optionOpacity = 1;
 
-                if (feedback) {
+                if (feedback && selectedAnswer) {
                   if (option.isCorrect) {
-                    cardStyle = styles.optionCorrect;
-                    textStyle = styles.optionTextCorrect;
+                    optionBackground = statusColors.success.background;
+                    optionBorder = statusColors.success.border;
+                    optionColor = statusColors.success.text;
                   } else if (isSelected) {
-                    cardStyle = styles.optionIncorrect;
-                    textStyle = styles.optionTextIncorrect;
+                    optionBackground = statusColors.error.background;
+                    optionBorder = statusColors.error.border;
+                    optionColor = statusColors.error.text;
                   } else {
-                    cardStyle = styles.optionDimmed;
+                    optionOpacity = 0.65;
                   }
                 }
 
@@ -369,19 +417,26 @@ export default function ParaphraseSprint() {
                     onPress={() =>
                       handleAnswerSelection(option, option.isCorrect)
                     }
-                    style={[styles.optionCard, cardStyle]}
+                    style={[
+                      styles.optionCard,
+                      {
+                        backgroundColor: optionBackground,
+                        borderColor: optionBorder,
+                        opacity: optionOpacity,
+                      },
+                    ]}
                   >
-                    <Text style={[styles.optionText, textStyle]}>
+                    <Text style={[styles.optionText, { color: optionColor }]}>
                       {option.text}
                     </Text>
-                    <View style={styles.bandTag}>
-                      <Text style={styles.bandTagText}>{option.band}</Text>
+                    <View style={[styles.bandTag, { backgroundColor: theme.backgroundSelected }]}>
+                      <Text style={[styles.bandTagText, { color: theme.primary }]}>{option.band}</Text>
                     </View>
-                    {feedback && option.isCorrect && (
-                      <CheckCircle2 size={20} color="#34D399" />
+                    {feedback && selectedAnswer && option.isCorrect && (
+                      <CheckCircle2 size={20} color={statusColors.success.icon} />
                     )}
-                    {feedback && isSelected && !option.isCorrect && (
-                      <XCircle size={20} color="#F87171" />
+                    {feedback && selectedAnswer && isSelected && !option.isCorrect && (
+                      <XCircle size={20} color={statusColors.error.icon} />
                     )}
                   </TouchableOpacity>
                 );
@@ -392,39 +447,52 @@ export default function ParaphraseSprint() {
               <View
                 style={[
                   styles.feedbackCard,
-                  feedback === 'CORRECT'
-                    ? styles.feedbackCardCorrect
-                    : styles.feedbackCardWrong,
+                  {
+                    backgroundColor: feedback === 'CORRECT'
+                      ? statusColors.success.background
+                      : statusColors.error.background,
+                    borderColor: feedback === 'CORRECT'
+                      ? statusColors.success.border
+                      : statusColors.error.border,
+                  },
                 ]}
               >
                 <View style={styles.feedbackHeader}>
                   {feedback === 'CORRECT' ? (
-                    <CheckCircle2 size={22} color="#34D399" />
+                  <CheckCircle2 size={22} color={statusColors.success.icon} />
                   ) : (
-                    <XCircle size={22} color="#F87171" />
+                  <XCircle size={22} color={statusColors.error.icon} />
                   )}
                   <Text
                     style={[
                       styles.feedbackTitle,
-                      feedback === 'CORRECT'
-                        ? styles.feedbackTitleCorrect
-                        : styles.feedbackTitleWrong,
+                    {
+                      color: feedback === 'CORRECT'
+                        ? statusColors.success.text
+                        : statusColors.error.text,
+                    },
                     ]}
                   >
-                    {feedback === 'CORRECT' ? 'Correct!' : 'Incorrect'}
+                    {!selectedAnswer
+                      ? "Time's up"
+                      : feedback === 'CORRECT'
+                        ? 'Correct!'
+                        : 'Incorrect'}
                   </Text>
                 </View>
-                <Text style={styles.explanationText}>
-                  {currentQuestion.explanation}
-                </Text>
+                {selectedAnswer && (
+                  <Text style={[styles.explanationText, { color: theme.textSecondary }]}>
+                    {currentQuestion.explanation}
+                  </Text>
+                )}
 
                 {playerProgress < 100 && (
                   <TouchableOpacity
-                    style={styles.nextButton}
+                    style={[styles.nextButton, { backgroundColor: theme.primary }]}
                     activeOpacity={0.85}
                     onPress={nextQuestion}
                   >
-                    <Text style={styles.nextButtonText}>
+                    <Text style={[styles.nextButtonText, { color: theme.background }]}>
                       {currentIdx + 1 < questions.length
                         ? 'Next Question'
                         : 'Finish'}
@@ -438,25 +506,28 @@ export default function ParaphraseSprint() {
 
         {gameState === 'FINISHED' && (
           <View style={styles.finishedContainer}>
-            <View style={styles.finishedCard}>
+            <View style={[
+              styles.finishedCard,
+              { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+            ]}>
               <Trophy
                 size={60}
-                color={isPlayerWinner ? '#FACC15' : '#94A3B8'}
+                color={isPlayerWinner ? goldColor : theme.textSecondary}
               />
-              <Text style={styles.finishedTitle}>
+              <Text style={[styles.finishedTitle, { color: theme.text }]}>
                 {isPlayerWinner ? 'YOU WIN!' : 'AI WINS!'}
               </Text>
-              <Text style={styles.finishedSubtitle}>Race complete</Text>
-              <Text style={styles.bandResult}>
+              <Text style={[styles.finishedSubtitle, { color: theme.textSecondary }]}>Race complete</Text>
+              <Text style={[styles.bandResult, { color: theme.primary }]}>
                 Band {Math.min(9, score + 5)}.0
               </Text>
               <TouchableOpacity
-                style={styles.restartButton}
+                style={[styles.restartButton, { backgroundColor: theme.primary }]}
                 activeOpacity={0.85}
                 onPress={startGame}
               >
-                <RefreshCw size={20} color="#FFFFFF" />
-                <Text style={styles.restartButtonText}>Play Again</Text>
+                <RefreshCw size={20} color={theme.background} />
+                <Text style={[styles.restartButtonText, { color: theme.background }]}>Play Again</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -503,6 +574,10 @@ flexDirection: 'row',
 justifyContent: 'space-between',
 alignItems: 'center',
 marginBottom: 18,
+},
+headerTitles: {
+flex: 1,
+marginRight: 8,
 },
 headerTitle: {
 fontSize: 18,

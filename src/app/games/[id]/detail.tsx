@@ -14,13 +14,13 @@ import SubscriptionGate from '../../../components/SubscriptionGate';
 import { game_DATA } from '../../../data/gamedetail';
 import { useTheme } from '../../../hooks/use-theme';
 
-const TAG_STYLES: Record<string, { bg: string; text: string }> = {
-  blue: { bg: '#dbeafe', text: '#1d4ed8' },
-  green: { bg: '#dcfce7', text: '#15803d' },
-  amber: { bg: '#fef3c7', text: '#b45309' },
-  red: { bg: '#fee2e2', text: '#b91c1c' },
-  purple: { bg: '#f3e8ff', text: '#7e22ce' },
-  default: { bg: '#e2e8f0', text: '#334155' },
+const TAG_STYLES: Record<string, { light: { bg: string; text: string }; dark: { bg: string; text: string } }> = {
+  blue: { light: { bg: '#dbeafe', text: '#1d4ed8' }, dark: { bg: '#163d5a', text: '#9bd8f5' } },
+  green: { light: { bg: '#dcfce7', text: '#15803d' }, dark: { bg: '#123b2e', text: '#a7f3d0' } },
+  amber: { light: { bg: '#fef3c7', text: '#b45309' }, dark: { bg: '#47351a', text: '#fcd34d' } },
+  red: { light: { bg: '#fee2e2', text: '#b91c1c' }, dark: { bg: '#3f2027', text: '#fecdd3' } },
+  purple: { light: { bg: '#f3e8ff', text: '#7e22ce' }, dark: { bg: '#35234b', text: '#d8b4fe' } },
+  default: { light: { bg: '#e2e8f0', text: '#334155' }, dark: { bg: '#223747', text: '#d3e2ec' } },
 };
 
 export default function GameDetailRoute() {
@@ -35,6 +35,7 @@ function GameDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const theme = useTheme();
+  const isDark = theme.background === '#0d1822';
 
   const game = game_DATA.find((g) => g.id === Number(id));
   const [howToPlay, objective] = game?.desc.split(/•\s*Goal:\s*/i) || [];
@@ -52,16 +53,24 @@ function GameDetail() {
       <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
         <View style={styles.emptyContainer}>
           <Text style={styles.emptyIcon}>⚠️</Text>
-          <Text style={styles.emptyTitle}>Game not found!</Text>
-          <TouchableOpacity style={styles.emptyBtn} onPress={handleBack}>
-            <Text style={styles.emptyBtnText}>Back to Game Center</Text>
+          <Text style={[styles.emptyTitle, { color: isDark ? '#fecdd3' : '#991b1b' }]}>
+            Game not found!
+          </Text>
+          <TouchableOpacity
+            style={[styles.emptyBtn, { backgroundColor: theme.primary }]}
+            onPress={handleBack}
+          >
+            <Text style={[styles.emptyBtnText, { color: theme.background }]}>
+              Back to Game Center
+            </Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
     );
   }
 
-  const tagStyle = (game.tagColor && TAG_STYLES[game.tagColor]) || TAG_STYLES.default;
+  const tagPalette = (game.tagColor && TAG_STYLES[game.tagColor]) || TAG_STYLES.default;
+  const tagStyle = isDark ? tagPalette.dark : tagPalette.light;
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
@@ -81,10 +90,20 @@ function GameDetail() {
           { backgroundColor: theme.backgroundElement, borderColor: theme.border },
         ]}>
           {/* Phần Visual / Icon */}
-          <View style={styles.visualBox}>
+          <View
+            style={[
+              styles.visualBox,
+              { backgroundColor: theme.backgroundSelected },
+            ]}
+          >
             <Text style={styles.gameEmoji}>{game.icon}</Text>
-            <View style={styles.gameNumberBadge}>
-              <Text style={styles.gameNumberText}>
+            <View
+              style={[
+                styles.gameNumberBadge,
+                { backgroundColor: theme.backgroundElement },
+              ]}
+            >
+              <Text style={[styles.gameNumberText, { color: theme.textSecondary }]}>
                 GAME #{String(game.id).padStart(2, '0')}
               </Text>
             </View>
@@ -92,7 +111,9 @@ function GameDetail() {
 
           {/* Danh mục & Tag */}
           <View style={styles.headingRow}>
-            <Text style={styles.categoryText}>IELTS {game.category}</Text>
+            <Text style={[styles.categoryText, { color: theme.primary }]}>
+              IELTS {game.category}
+            </Text>
             {game.tag && (
               <View style={[styles.tagBadge, { backgroundColor: tagStyle.bg }]}>
                 <Text style={[styles.tagText, { color: tagStyle.text }]}>
@@ -137,13 +158,13 @@ function GameDetail() {
 
           {/* Meta Info */}
           <View style={styles.metaRow}>
-            <View style={styles.metaChip}>
+            <View style={[styles.metaChip, { backgroundColor: theme.backgroundSelected }]}>
               <Text style={[styles.metaText, { color: theme.textSecondary }]}>⏱ 5-10 mins</Text>
             </View>
-            <View style={styles.metaChip}>
+            <View style={[styles.metaChip, { backgroundColor: theme.backgroundSelected }]}>
               <Text style={[styles.metaText, { color: theme.textSecondary }]}>✦ Learn IELTS</Text>
             </View>
-            <View style={styles.metaChip}>
+            <View style={[styles.metaChip, { backgroundColor: theme.backgroundSelected }]}>
               <Text style={[styles.metaText, { color: theme.textSecondary }]}>↗ Has scoring</Text>
             </View>
           </View>
@@ -152,7 +173,7 @@ function GameDetail() {
           <View style={styles.actionsRow}>
             <TouchableOpacity
               activeOpacity={0.85}
-              style={styles.startButton}
+              style={[styles.startButton, { backgroundColor: theme.primary }]}
               onPress={() => 
                 // router.push(`/games/${game.id}` as any)}
                 router.push({
@@ -161,16 +182,21 @@ function GameDetail() {
                 })
               }
             >
-              <Play color="#ffffff" size={18} fill="#ffffff" />
-              <Text style={styles.startButtonText}>Start Game</Text>
+              <Play color={theme.background} size={18} fill={theme.background} />
+              <Text style={[styles.startButtonText, { color: theme.background }]}>
+                Start Game
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               activeOpacity={0.8}
-              style={styles.secondaryButton}
+              style={[
+                styles.secondaryButton,
+                { backgroundColor: theme.backgroundSelected, borderColor: theme.border },
+              ]}
               onPress={handleBack}
             >
-              <Text style={styles.secondaryButtonText}>Back</Text>
+              <Text style={[styles.secondaryButtonText, { color: theme.text }]}>Back</Text>
             </TouchableOpacity>
           </View>
         </View>

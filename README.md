@@ -27,13 +27,15 @@ You can start developing by editing the files inside the **src/app** directory. 
 
 ## Google sign-in setup
 
-Android Google sign-in requires an Android OAuth client ID. Create one in the same Google Cloud project as Firebase, using the Android package name from `app.json` and the SHA-1 fingerprint for the app's signing certificate. Enable Google as a sign-in provider in Firebase Authentication, then set the client ID in the root `.env.local` file and in the EAS environment for cloud builds:
+Google sign-in requires a separate OAuth client ID for each platform, created in the same Google Cloud project as Firebase. Use the iOS bundle identifier from `app.json` for the iOS client; use the Android package name and the signing certificate's SHA-1 fingerprint(s) for the Android client. For the Web client, configure the app's authorized JavaScript origin and redirect URI. Enable Google as a sign-in provider in Firebase Authentication. If the OAuth consent screen is in Testing mode, add your account as a test user.
 
 ```env
+EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=your_web_oauth_client_id
+EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=your_ios_oauth_client_id
 EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID=your_android_oauth_client_id
 ```
 
-The Android Google sign-in button stays unavailable until this client ID is configured.
+Set these variables in the root `.env.local` file and in the EAS environment for cloud builds. Do not reuse one platform's OAuth client ID for another. The sign-in button stays unavailable on a platform until its client ID is configured. Restart Expo after changing local environment variables.
 
 ## Get a fresh project
 

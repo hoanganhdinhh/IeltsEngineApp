@@ -8,6 +8,19 @@
       "developmentClient": true,
       "distribution": "internal"
     },
+    "testflight": {
+      "distribution": "store",
+      "env": {
+        "EXPO_PUBLIC_REVENUECAT_IOS_API_KEY": "appl_bKDbUuUwbIOxvlcerjAIoFtntws",
+
+        "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "109228339858-vg9ol961908j5j4bulelvekp9lqboppb.apps.googleusercontent.com",
+        
+
+        "EXPO_PUBLIC_VIETQR_BANK_ID": "MB",
+        "EXPO_PUBLIC_VIETQR_ACCOUNT_NO": "0855151305",
+        "EXPO_PUBLIC_VIETQR_ACCOUNT_NAME": "DINH NGUYEN HOANG ANH"
+      }
+    },
     "preview": {
       "distribution": "internal",
       "android": {
@@ -15,7 +28,17 @@
       }
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "distribution": "store",
+      "env": {
+        "EXPO_PUBLIC_REVENUECAT_IOS_API_KEY": "appl_bKDbUuUwbIOxvlcerjAIoFtntws",
+
+        "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "109228339858-vg9ol961908j5j4bulelvekp9lqboppb.apps.googleusercontent.com",
+
+        "EXPO_PUBLIC_VIETQR_BANK_ID": "MB",
+        "EXPO_PUBLIC_VIETQR_ACCOUNT_NO": "0855151305",
+        "EXPO_PUBLIC_VIETQR_ACCOUNT_NAME": "DINH NGUYEN HOANG ANH"
+      }
     }
   },
   "submit": {

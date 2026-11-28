@@ -9,7 +9,6 @@ import {
   ActivityIndicator,
   ScrollView,
   KeyboardAvoidingView,
-  Appearance,
   Linking,
   Modal,
   Platform,
@@ -17,13 +16,17 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
+  EmailAuthProvider,
+  reauthenticateWithCredential,
   updateProfile,
   updatePassword,
   signOut,
 } from 'firebase/auth';
-import { auth } from '../../../firebaseConfig';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { auth, db } from '../../../firebaseConfig';
 import { THEME_STORAGE_KEY, type ThemeMode } from '../../constants/theme';
 import { useTheme } from '../../hooks/use-theme';
+import { setAppColorScheme } from '../../hooks/use-color-scheme';
 
 type AppLanguage = 'en' | 'vi';
 
@@ -35,6 +38,7 @@ export default function SettingsScreen() {
 
   // State hiển thị & chỉnh sửa thông tin
   const [displayName, setDisplayName] = useState(user?.displayName || '');
+  const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
@@ -46,6 +50,38 @@ export default function SettingsScreen() {
   const [themeMode, setThemeMode] = useState<ThemeMode>('system');
   const [savingTheme, setSavingTheme] = useState(false);
   const [themePickerVisible, setThemePickerVisible] = useState(false);
+  const [logoutConfirmationVisible, setLogoutConfirmationVisible] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+    const currentUser = auth.currentUser;
+
+    const loadProfileName = async () => {
+      if (!currentUser) return;
+
+      try {
+        const snapshot = await getDoc(doc(db, 'users', currentUser.uid));
+        const profileName = snapshot.data()?.name;
+
+        if (isMounted && typeof profileName === 'string' && profileName.trim()) {
+          setDisplayName(profileName.trim());
+        }
+      } catch (error) {
+        console.error('Error loading profile name:', error);
+        if (isMounted) {
+          Alert.alert('Error', 'Could not load your profile name.');
+        }
+      }
+    };
+
+    void loadProfileName();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -107,7 +143,7 @@ export default function SettingsScreen() {
     setSavingTheme(true);
     try {
       await AsyncStorage.setItem(THEME_STORAGE_KEY, selectedMode);
-      Appearance.setColorScheme(selectedMode === 'system' ? 'auto' : selectedMode);
+      setAppColorScheme(selectedMode);
       setThemeMode(selectedMode);
       setThemePickerVisible(false);
     } catch (error) {
@@ -147,9 +183,16 @@ export default function SettingsScreen() {
 
     setSavingProfile(true);
     try {
+      const trimmedName = displayName.trim();
       await updateProfile(currentUser, {
-        displayName: displayName.trim(),
+        displayName: trimmedName,
       });
+      await setDoc(
+        doc(db, 'users', currentUser.uid),
+        { name: trimmedName },
+        { merge: true }
+      );
+      setDisplayName(trimmedName);
       Alert.alert('Success', 'Account information has been updated.');
     } catch (error) {
       console.error('Error updating profile:', error);
@@ -161,6 +204,11 @@ export default function SettingsScreen() {
 
   // 2. Đổi mật khẩu mới
   const handleChangePassword = async () => {
+    if (!currentPassword) {
+      Alert.alert('Missing Password', 'Enter your current password to continue.');
+      return;
+    }
+
     if (newPassword.length < 8) {
       Alert.alert('Weak Password', 'New password must be at least 8 characters long.');
       return;
@@ -177,9 +225,22 @@ export default function SettingsScreen() {
       return;
     }
 
+    if (!currentUser.email) {
+      Alert.alert('Unavailable', 'This account does not have an email address for password verification.');
+      return;
+    }
+
+    if (!currentUser.providerData.some((provider) => provider.providerId === 'password')) {
+      Alert.alert('Unavailable', 'This account is not configured to sign in with a password.');
+      return;
+    }
+
     setSavingPassword(true);
     try {
+      const credential = EmailAuthProvider.credential(currentUser.email, currentPassword);
+      await reauthenticateWithCredential(currentUser, credential);
       await updatePassword(currentUser, newPassword);
+      setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
       Alert.alert('Success', 'New password has been set.');
@@ -193,7 +254,13 @@ export default function SettingsScreen() {
           ? error.code
           : null;
 
-      if (errorCode === 'auth/requires-recent-login') {
+      if (
+        errorCode === 'auth/wrong-password' ||
+        errorCode === 'auth/invalid-credential' ||
+        errorCode === 'auth/invalid-login-credentials'
+      ) {
+        Alert.alert('Incorrect Password', 'Your current password is incorrect.');
+      } else if (errorCode === 'auth/requires-recent-login') {
         Alert.alert(
           'Security Notice',
           'For security reasons, you need to sign out and sign in again before changing your password.'
@@ -208,22 +275,22 @@ export default function SettingsScreen() {
 
   // 3. Đăng xuất tài khoản
   const handleLogout = () => {
-    Alert.alert('Logout', 'Are you sure you want to logout of your account?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Logout',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await signOut(auth);
-            // RootLayout sẽ tự động chuyển hướng về màn hình /login
-          } catch (error) {
-            console.error('Error logging out:', error);
-            Alert.alert('Error', 'Could not logout at this time.');
-          }
-        },
-      },
-    ]);
+    setLogoutError(null);
+    setLogoutConfirmationVisible(true);
+  };
+
+  const handleConfirmLogout = async () => {
+    setLoggingOut(true);
+    setLogoutError(null);
+    try {
+      await signOut(auth);
+      setLogoutConfirmationVisible(false);
+    } catch (error) {
+      console.error('Error logging out:', error);
+      setLogoutError('Could not log out. Please try again.');
+    } finally {
+      setLoggingOut(false);
+    }
   };
 
   const avatarLetter = (displayName.trim() || user?.email || 'U').charAt(0).toUpperCase();
@@ -270,9 +337,9 @@ export default function SettingsScreen() {
 
         <View style={[styles.sectionCard, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
           <View style={styles.sectionHeading}>
-            <View style={styles.sectionNumber}>
+            {/* <View style={styles.sectionNumber}>
               <Text style={styles.sectionNumberText}>01</Text>
-            </View>
+            </View> */}
             <View style={styles.sectionHeadingText}>
               <Text style={[styles.sectionTitle, { color: theme.text }]}>Personal information</Text>
               <Text style={[styles.sectionDescription, { color: theme.textSecondary }]}>Keep your profile up to date.</Text>
@@ -322,14 +389,30 @@ export default function SettingsScreen() {
 
         <View style={[styles.sectionCard, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
           <View style={styles.sectionHeading}>
-            <View style={[styles.sectionNumber, styles.securityNumber]}>
+            {/* <View style={[styles.sectionNumber, styles.securityNumber]}>
               <Text style={[styles.sectionNumberText, styles.securityNumberText]}>02</Text>
-            </View>
+            </View> */}
             <View style={styles.sectionHeadingText}>
               <Text style={[styles.sectionTitle, { color: theme.text }]}>Change password</Text>
               <Text style={[styles.sectionDescription, { color: theme.textSecondary }]}>Use at least 8 characters.</Text>
             </View>
           </View>
+
+          <Text style={[styles.label, { color: theme.textSecondary }]}>CURRENT PASSWORD</Text>
+          <TextInput
+            style={[
+              styles.input,
+              { backgroundColor: theme.input, borderColor: theme.border, color: theme.text },
+            ]}
+            placeholder="Enter your current password"
+            placeholderTextColor="#94a3b8"
+            secureTextEntry
+            value={currentPassword}
+            onChangeText={setCurrentPassword}
+            textContentType="password"
+            autoCapitalize="none"
+            accessibilityLabel="Current password"
+          />
 
           <Text style={[styles.label, { color: theme.textSecondary }]}>NEW PASSWORD</Text>
           <TextInput
@@ -353,7 +436,7 @@ export default function SettingsScreen() {
               styles.input,
               { backgroundColor: theme.input, borderColor: theme.border, color: theme.text },
             ]}
-            placeholder="Re-enter your new password"
+            placeholder="Confirm your new password"
             placeholderTextColor="#94a3b8"
             secureTextEntry
             value={confirmPassword}
@@ -379,9 +462,9 @@ export default function SettingsScreen() {
 
         <View style={[styles.sectionCard, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
           <View style={styles.sectionHeading}>
-            <View style={[styles.sectionNumber, styles.preferenceNumber]}>
+            {/* <View style={[styles.sectionNumber, styles.preferenceNumber]}>
               <Text style={[styles.sectionNumberText, styles.preferenceNumberText]}>03</Text>
-            </View>
+            </View> */}
             <View style={styles.sectionHeadingText}>
               <Text style={[styles.sectionTitle, { color: theme.text }]}>App preferences</Text>
               <Text style={[styles.sectionDescription, { color: theme.textSecondary }]}>Personalize your app experience.</Text>
@@ -395,11 +478,11 @@ export default function SettingsScreen() {
             activeOpacity={0.75}
             accessibilityRole="button"
           >
-            <View style={styles.menuBadge}>
+            {/* <View style={styles.menuBadge}>
               <Text style={styles.menuBadgeText}>
                 {languageReady ? language.toUpperCase() : '…'}
               </Text>
-            </View>
+            </View> */}
             <View style={styles.menuCopy}>
               <Text style={[styles.menuTitle, { color: theme.text }]}>Language</Text>
               <Text style={[styles.menuSubtitle, { color: theme.textSecondary }]}>Choose your preferred language</Text>
@@ -417,9 +500,9 @@ export default function SettingsScreen() {
             activeOpacity={0.75}
             accessibilityRole="button"
           >
-            <View style={[styles.menuBadge, styles.appearanceBadge]}>
+            {/* <View style={[styles.menuBadge, styles.appearanceBadge]}>
               <Text style={[styles.menuBadgeText, styles.appearanceBadgeText]}>Aa</Text>
-            </View>
+            </View> */}
             <View style={styles.menuCopy}>
               <Text style={[styles.menuTitle, { color: theme.text }]}>Appearance</Text>
               <Text style={[styles.menuSubtitle, { color: theme.textSecondary }]}>Choose your app theme</Text>
@@ -432,9 +515,9 @@ export default function SettingsScreen() {
 
           <View style={styles.menuDivider} />
           <View style={[styles.menuRow, styles.unavailableMenuRow]}>
-            <View style={[styles.menuBadge, styles.legalBadge]}>
+            {/* <View style={[styles.menuBadge, styles.legalBadge]}>
               <Text style={[styles.menuBadgeText, styles.legalBadgeText]}>P</Text>
-            </View>
+            </View> */}
             <View style={styles.menuCopy}>
               <Text style={[styles.menuTitle, { color: theme.text } ]}>Privacy Policy</Text>
               <Text style={[styles.menuSubtitle, { color: theme.textSecondary }]}>Official link not added yet</Text>
@@ -444,9 +527,9 @@ export default function SettingsScreen() {
 
           <View style={styles.menuDivider} />
           <View style={[styles.menuRow, styles.unavailableMenuRow]}>
-            <View style={[styles.menuBadge, styles.legalBadge]}>
+            {/* <View style={[styles.menuBadge, styles.legalBadge]}>
               <Text style={[styles.menuBadgeText, styles.legalBadgeText]}>T</Text>
-            </View>
+            </View> */}
             <View style={styles.menuCopy}>
               <Text style={[styles.menuTitle, { color: theme.text }]}>Terms of Service</Text>
               <Text style={[styles.menuSubtitle, { color: theme.textSecondary }]}>Official link not added yet</Text>
@@ -461,9 +544,9 @@ export default function SettingsScreen() {
             activeOpacity={0.75}
             accessibilityRole="button"
           >
-            <View style={[styles.menuBadge, styles.systemBadge]}>
+            {/* <View style={[styles.menuBadge, styles.systemBadge]}>
               <Text style={[styles.menuBadgeText, styles.systemBadgeText]}>OS</Text>
-            </View>
+            </View> */}
             <View style={styles.menuCopy}>
               <Text style={[styles.menuTitle, { color: theme.text }]}>System Settings</Text>
               <Text style={[styles.menuSubtitle, { color: theme.textSecondary }]}>Open device permissions and app controls</Text>
@@ -625,6 +708,65 @@ export default function SettingsScreen() {
                   )}
                 </TouchableOpacity>
               ))}
+            </View>
+          </View>
+        </Modal>
+
+        <Modal
+          visible={logoutConfirmationVisible}
+          transparent
+          animationType="fade"
+          onRequestClose={() => {
+            if (!loggingOut) setLogoutConfirmationVisible(false);
+          }}
+        >
+          <View style={styles.modalOverlay}>
+            <TouchableOpacity
+              style={StyleSheet.absoluteFill}
+              onPress={() => setLogoutConfirmationVisible(false)}
+              disabled={loggingOut}
+              activeOpacity={1}
+              accessibilityLabel="Cancel logout"
+            />
+            <View
+              style={[styles.languageModal, { backgroundColor: theme.backgroundElement }]}
+              accessibilityViewIsModal
+            >
+              <Text style={[styles.modalTitle, { color: theme.text }]}>Log out?</Text>
+              <Text style={[styles.modalDescription, { color: theme.textSecondary }]}>
+                Are you sure you want to log out of your account?
+              </Text>
+              {logoutError ? (
+                <Text style={styles.logoutErrorText}>{logoutError}</Text>
+              ) : null}
+              <View style={styles.logoutModalActions}>
+                <TouchableOpacity
+                  style={[styles.logoutModalButton, { backgroundColor: theme.input }]}
+                  onPress={() => setLogoutConfirmationVisible(false)}
+                  disabled={loggingOut}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                >
+                  <Text style={[styles.logoutModalButtonText, { color: theme.text }]}>
+                    Cancel
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.logoutModalButton, styles.logoutConfirmButton]}
+                  onPress={() => void handleConfirmLogout()}
+                  disabled={loggingOut}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                >
+                  {loggingOut ? (
+                    <ActivityIndicator size="small" color="#ffffff" />
+                  ) : (
+                    <Text style={[styles.logoutModalButtonText, styles.logoutConfirmText]}>
+                      Log out
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              </View>
             </View>
           </View>
         </Modal>
@@ -1015,6 +1157,34 @@ const styles = StyleSheet.create({
     color: '#bd5048',
     fontWeight: '700',
     fontSize: 14,
+  },
+  logoutModalActions: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 12,
+  },
+  logoutModalButton: {
+    flex: 1,
+    minHeight: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+  },
+  logoutModalButtonText: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  logoutConfirmButton: {
+    backgroundColor: '#bd5048',
+  },
+  logoutConfirmText: {
+    color: '#ffffff',
+  },
+  logoutErrorText: {
+    color: '#bd5048',
+    fontSize: 13,
+    lineHeight: 18,
   },
   footerText: {
     color: '#97a4b0',

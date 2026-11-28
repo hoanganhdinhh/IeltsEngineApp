@@ -1,7 +1,8 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import * as firebaseAuth from 'firebase/auth';
+import { getAuth, initializeAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 
 // Your web app's Firebase configuration
 // const firebaseConfig = {
@@ -27,10 +28,27 @@ const firebaseConfig = {
 // Khởi tạo Firebase App (tránh lỗi khởi tạo trùng lặp khi reload)
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
-// Khởi tạo Auth kèm AsyncStorage
-const auth = firebaseAuth.initializeAuth(app, {
-  persistence: firebaseAuth.getReactNativePersistence(AsyncStorage),
-});
+function initializeNativeAuth() {
+  try {
+    const { getReactNativePersistence } = require('firebase/auth');
+    return initializeAuth(app, {
+      persistence: getReactNativePersistence(AsyncStorage),
+    });
+  } catch (error) {
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      'code' in error &&
+      error.code === 'auth/already-initialized'
+    ) {
+      return getAuth(app);
+    }
+    throw error;
+  }
+}
+
+const auth =
+  Platform.OS === 'web' ? getAuth(app) : initializeNativeAuth();
 
 const db = getFirestore(app);
 

@@ -7,10 +7,10 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  SafeAreaView,
   ActivityIndicator,
   Platform,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import type { GestureResponderEvent } from 'react-native';
 import {
   AudioModule,
@@ -26,7 +26,7 @@ import { useTheme } from '../../hooks/use-theme';
 
 const speakingApiUrl =
   process.env.EXPO_PUBLIC_SPEAKING_API_URL ||
-  (Platform.OS === 'android' ? 'http://10.0.2.2:3000' : 'http://localhost:3000');
+  (Platform.OS === 'android' ? 'http://10.0.2.2:5002' : 'http://localhost:5002');
 
 const defaultQuestion = 'Describe a memorable event in your life.';
 
@@ -45,12 +45,7 @@ interface EvaluationResult {
 
 interface SpeakingApiResponse {
   transcript?: string;
-  overall_band?: number;
-  fluency_band?: number;
-  lexical_band?: number;
-  grammar_band?: number;
-  pronunciation_band?: number;
-  feedback?: string | Record<string, string>;
+  evaluation?: EvaluationResult;
 }
 
 const getScoreEntries = (
@@ -207,42 +202,43 @@ export default function IeltsSpeaking() {
         if (!audioResponse.ok) {
           throw new Error('Unable to read the recorded audio.');
         }
-        formData.append('audio', await audioResponse.blob(), 'speaking.webm');
+        formData.append('file', await audioResponse.blob(), 'speaking.webm');
       } else {
-        formData.append('audio', {
+        formData.append('file', {
           uri: audioUri,
           name: 'speaking.m4a',
           type: 'audio/m4a',
         } as unknown as Blob);
       }
-      formData.append('question', question.trim());
+      formData.append('prompt_question', question.trim());
 
       const response = await axios.post<SpeakingApiResponse>(
-        `${speakingApiUrl}/api/grade-speaking`,
+        `${speakingApiUrl.replace(/\/+$/, '')}/api/evaluate-speaking`,
         formData,
         {
           timeout: 120000,
         }
       );
 
+      if (!response.data.evaluation) {
+        throw new Error('The Speaking API response did not include evaluation results.');
+      }
+
       setTranscript(response.data.transcript || '');
-      setEvaluation({
-        overall_band: response.data.overall_band,
-        criteria_scores: {
-          FC: response.data.fluency_band,
-          LR: response.data.lexical_band,
-          GRA: response.data.grammar_band,
-          P: response.data.pronunciation_band,
-        },
-        feedback: response.data.feedback,
-      });
+      setEvaluation(response.data.evaluation);
     } catch (err: unknown) {
       const message = isAxiosError<{ error?: string }>(err)
         ? err.response?.data?.error ??
-          (err.request
-            ? 'Cannot connect to Speaking API. Please check the server or IP address.'
-            : 'Cannot send the recorded audio. Please try again.')
-        : 'An error occurred while scoring. Please try again.';
+          (err.response
+            ? `Speaking API returned HTTP ${err.response.status}.`
+            : err.code === 'ECONNABORTED'
+              ? 'The Speaking API request timed out. Please try again.'
+              : err.request
+                ? 'Cannot connect to Speaking API. Please check the server or IP address.'
+                : 'Cannot send the recorded audio. Please try again.')
+        : err instanceof Error
+          ? err.message
+          : 'An error occurred while scoring. Please try again.';
       setError(message);
       console.error('Error when evaluating:', err);
     } finally {

@@ -30,6 +30,16 @@ type Bubble = VocabWord & {
 
 export default function VocabGame() {
   const theme = useTheme();
+  const isDark = theme.background === '#0d1822';
+  const statusColors = isDark
+    ? {
+        success: { text: '#a7f3d0' },
+        error: { text: '#fecdd3' },
+      }
+    : {
+        success: { text: '#166534' },
+        error: { text: '#991b1b' },
+      };
   const [vocabBank, setVocabBank] = useState<VocabWord[]>([]);
   const [score, setScore] = useState<number>(0);
   const [lives, setLives] = useState<number>(3);
@@ -201,17 +211,17 @@ export default function VocabGame() {
 
   if (loading) {
     return (
-      <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color="#22D3EE" />
-        <Text style={styles.loadingText}>Loading...</Text>
+      <View style={[styles.centerContainer, { backgroundColor: theme.background }]}>
+        <ActivityIndicator size="large" color={theme.primary} />
+        <Text style={[styles.loadingText, { color: theme.text }]}>Loading...</Text>
       </View>
     );
   }
 
   if (loadError || vocabBank.length === 0) {
     return (
-      <View style={styles.centerContainer}>
-        <Text style={styles.errorText}>
+      <View style={[styles.centerContainer, { backgroundColor: theme.background }]}>
+        <Text style={[styles.errorText, { color: statusColors.error.text }]}>
           {loadError || 'No vocab data available.'}
         </Text>
       </View>
@@ -222,46 +232,88 @@ export default function VocabGame() {
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <View style={styles.container}>
         {/* Tiêu đề & Hướng dẫn */}
-        <Text style={styles.title}>ACADEMIC VOCAB POP</Text>
-        <Text style={styles.subtitle}>
+        <Text style={[styles.title, { color: theme.text }]}>ACADEMIC VOCAB POP</Text>
+        <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
           Tap the bubble containing the word{' '}
-          <Text style={styles.formalHighlight}>Formal/Academic</Text>.{'\n'}
+          <Text style={[styles.formalHighlight, { color: statusColors.success.text }]}>
+            Formal/Academic
+          </Text>.{'\n'}
           Avoid the bubbles containing the word{' '}
-          <Text style={styles.informalHighlight}>Informal/Slang</Text>!
+          <Text style={[styles.informalHighlight, { color: statusColors.error.text }]}>
+            Informal/Slang
+          </Text>!
         </Text>
 
         {/* Bảng thông số */}
-        <View style={styles.statsBar}>
-          <Text style={styles.statText}>
-            Score: <Text style={styles.scoreValue}>{score}</Text>
+        <View
+          style={[
+            styles.statsBar,
+            { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+          ]}
+        >
+          <Text style={[styles.statText, { color: theme.text }]}>
+            Score:{' '}
+            <Text style={[styles.scoreValue, { color: isDark ? '#fbbf24' : '#8a5a00' }]}>
+              {score}
+            </Text>
           </Text>
-          <Text style={styles.statText}>
-            Lives: <Text style={styles.livesValue}>{'❤'.repeat(Math.max(0, lives))}</Text>
+          <Text style={[styles.statText, { color: theme.text }]}>
+            Lives:{' '}
+            <Text style={[styles.livesValue, { color: statusColors.error.text }]}>
+              {'❤'.repeat(Math.max(0, lives))}
+            </Text>
           </Text>
         </View>
 
         {/* Khu vực chơi game */}
-        <View style={styles.gameArea} onLayout={handleGameAreaLayout}>
+        <View
+          style={[
+            styles.gameArea,
+            { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+          ]}
+          onLayout={handleGameAreaLayout}
+        >
           {/* Màn hình Bắt đầu / Game Over */}
           {(!gameStarted || gameOver) && (
-            <View style={styles.overlay}>
+            <View
+              style={[
+                styles.overlay,
+                {
+                  backgroundColor: isDark
+                    ? 'rgba(13, 24, 34, 0.9)'
+                    : 'rgba(243, 246, 250, 0.94)',
+                },
+              ]}
+            >
               {gameOver ? (
                 <>
-                  <Text style={styles.gameOverTitle}>Game Over</Text>
-                  <Text style={styles.finalScoreText}>
-                    Final Score: <Text style={styles.scoreValue}>{score}</Text>
+                  <Text
+                    style={[
+                      styles.gameOverTitle,
+                      { color: statusColors.error.text },
+                    ]}
+                  >
+                    Game Over
+                  </Text>
+                  <Text style={[styles.finalScoreText, { color: theme.text }]}>
+                    Final Score:{' '}
+                    <Text style={[styles.scoreValue, { color: isDark ? '#fbbf24' : '#8a5a00' }]}>
+                      {score}
+                    </Text>
                   </Text>
                 </>
               ) : (
-                <Text style={styles.readyText}>Ready to start?</Text>
+                <Text style={[styles.readyText, { color: theme.textSecondary }]}>
+                  Ready to start?
+                </Text>
               )}
 
               <TouchableOpacity
-                style={styles.startButton}
+                style={[styles.startButton, { backgroundColor: theme.primary }]}
                 activeOpacity={0.8}
                 onPress={startGame}
               >
-                <Text style={styles.startButtonText}>
+                <Text style={[styles.startButtonText, { color: theme.background }]}>
                   {gameOver ? 'Play Again' : 'Start Game'}
                 </Text>
               </TouchableOpacity>
@@ -281,11 +333,13 @@ export default function VocabGame() {
                   width: bubble.size,
                   height: bubble.size,
                   borderRadius: bubble.size / 2,
+                  backgroundColor: isDark ? '#223747' : '#e9f2f8',
+                  borderColor: isDark ? '#62a9d2' : '#17466a',
                   transform: [{ scale: pressed ? 0.88 : 1 }],
                 },
               ]}
             >
-              <Text style={styles.bubbleText} numberOfLines={2}>
+              <Text style={[styles.bubbleText, { color: theme.text }]} numberOfLines={2}>
                 {bubble.text}
               </Text>
             </Pressable>

@@ -1,16 +1,16 @@
-import { useTheme } from '../../hooks/use-theme';
-import React, { useEffect, useState } from 'react';
+import { collection, onSnapshot } from 'firebase/firestore';
+import { useEffect, useState } from 'react';
 import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  ActivityIndicator,
-  ScrollView,
+    ActivityIndicator,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { db } from '../../../firebaseConfig'; // Import trực tiếp biến db từ file firebase.ts
-import { collection, onSnapshot } from 'firebase/firestore';
+import { useTheme } from '../../hooks/use-theme';
 
 type QuestionOption = {
   id: string;
@@ -29,6 +29,16 @@ type Question = {
 
 export default function PunctuationMaze() {
   const theme = useTheme();
+  const isDark = theme.background === '#0d1822';
+  const statusColors = isDark
+    ? {
+        success: { background: '#123b2e', border: '#34d399', text: '#a7f3d0' },
+        error: { background: '#3f2027', border: '#fb7185', text: '#fecdd3' },
+      }
+    : {
+        success: { background: '#dcfce7', border: '#16a34a', text: '#166534' },
+        error: { background: '#fee2e2', border: '#dc2626', text: '#991b1b' },
+      };
   const [questionsData, setQuestionsData] = useState<Question[]>([]);
   const [currentLevel, setCurrentLevel] = useState<number>(0);
   const [score, setScore] = useState<number>(0);
@@ -103,17 +113,17 @@ export default function PunctuationMaze() {
 
   if (loading) {
     return (
-      <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color="#6366F1" />
-        <Text style={styles.loadingText}>Loading...</Text>
+      <View style={[styles.centerContainer, { backgroundColor: theme.background }]}>
+        <ActivityIndicator size="large" color={theme.primary} />
+        <Text style={[styles.loadingText, { color: theme.text }]}>Loading...</Text>
       </View>
     );
   }
 
   if (loadError || !currentQuestion) {
     return (
-      <View style={styles.centerContainer}>
-        <Text style={styles.errorText}>
+      <View style={[styles.centerContainer, { backgroundColor: theme.background }]}>
+        <Text style={[styles.errorText, { color: statusColors.error.text }]}>
           {loadError || 'Không tìm thấy dữ liệu Punctuation Maze trên Firebase.'}
         </Text>
       </View>
@@ -123,34 +133,68 @@ export default function PunctuationMaze() {
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <ScrollView contentContainerStyle={styles.scrollContainer}>
-        <View style={styles.cardContainer}>
+        <View
+          style={[
+            styles.cardContainer,
+            { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+          ]}
+        >
           {/* Header Game */}
-          <View style={styles.header}>
+          <View style={[styles.header, { backgroundColor: theme.primary }]}>
             <View style={styles.headerLeft}>
-              <Text style={styles.headerTitle}>PUNCTUATION MAZE</Text>
-              <Text style={styles.headerSubtitle}>
+              <Text style={[styles.headerTitle, { color: theme.background }]}>
+                PUNCTUATION MAZE
+              </Text>
+              <Text
+                style={[
+                  styles.headerSubtitle,
+                  { color: isDark ? '#0d1822' : '#dbeaf3' },
+                ]}
+              >
                 Master IELTS Grammar: Fix the Run-on Sentences
               </Text>
             </View>
-            <View style={styles.scoreBadge}>
-              <Text style={styles.scoreBadgeText}>Score: {score}</Text>
+            <View style={[styles.scoreBadge, { backgroundColor: theme.backgroundSelected }]}>
+              <Text
+                style={[
+                  styles.scoreBadgeText,
+                  { color: isDark ? '#fbbf24' : '#8a5a00' },
+                ]}
+              >
+                Score: {score}
+              </Text>
             </View>
           </View>
 
           {/* Thanh Mê Cung Tiến Trình (Visual Maze Track) */}
-          <View style={styles.progressSection}>
+          <View
+            style={[
+              styles.progressSection,
+              { backgroundColor: theme.backgroundSelected, borderBottomColor: theme.border },
+            ]}
+          >
             <View style={styles.progressLabels}>
-              <Text style={styles.progressLabelText}>START</Text>
-              <Text style={styles.progressLabelText}>
+              <Text style={[styles.progressLabelText, { color: theme.textSecondary }]}>START</Text>
+              <Text style={[styles.progressLabelText, { color: theme.textSecondary }]}>
                 LEVEL {currentLevel + 1} / {questionsData.length}
               </Text>
-              <Text style={styles.progressLabelText}>BAND 9.0</Text>
+              <Text style={[styles.progressLabelText, { color: theme.textSecondary }]}>
+                BAND 9.0
+              </Text>
             </View>
-            <View style={styles.progressBarTrack}>
+            <View
+              style={[
+                styles.progressBarTrack,
+                { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+              ]}
+            >
               <View
                 style={[
                   styles.progressBarFill,
-                  { width: `${gameComplete ? 100 : progressPercentage}%` },
+                  {
+                    width: `${gameComplete ? 100 : progressPercentage}%`,
+                    backgroundColor: isDark ? '#34d399' : '#15803d',
+                  },
                 ]}
               >
                 <Text style={styles.runnerIcon}>🏃‍♂️</Text>
@@ -162,22 +206,45 @@ export default function PunctuationMaze() {
           {gameComplete ? (
             <View style={styles.completeContainer}>
               <Text style={styles.trophyIcon}>🏆</Text>
-              <Text style={styles.completeTitle}>Maze Completed!</Text>
-              <Text style={styles.completeDescription}>
+              <Text
+                style={[
+                  styles.completeTitle,
+                  { color: isDark ? '#fbbf24' : '#8a5a00' },
+                ]}
+              >
+                Maze Completed!
+              </Text>
+              <Text style={[styles.completeDescription, { color: theme.textSecondary }]}>
                 Congratulations! You have successfully navigated the punctuation maze and mastered the art of fixing run-on sentences.
               </Text>
 
-              <View style={styles.totalScoreBox}>
-                <Text style={styles.totalScoreLabel}>Total Score</Text>
-                <Text style={styles.totalScoreValue}>{score} XP</Text>
+              <View
+                style={[
+                  styles.totalScoreBox,
+                  { backgroundColor: theme.backgroundSelected, borderColor: theme.border },
+                ]}
+              >
+                <Text style={[styles.totalScoreLabel, { color: theme.textSecondary }]}>
+                  Total Score
+                </Text>
+                <Text
+                  style={[
+                    styles.totalScoreValue,
+                    { color: isDark ? '#4ade80' : '#15803d' },
+                  ]}
+                >
+                  {score} XP
+                </Text>
               </View>
 
               <TouchableOpacity
-                style={styles.primaryButton}
+                style={[styles.primaryButton, { backgroundColor: theme.primary }]}
                 activeOpacity={0.85}
                 onPress={restartGame}
               >
-                <Text style={styles.primaryButtonText}>Play Again</Text>
+                <Text style={[styles.primaryButtonText, { color: theme.background }]}>
+                  Play Again
+                </Text>
               </TouchableOpacity>
             </View>
           ) : (
@@ -185,19 +252,34 @@ export default function PunctuationMaze() {
             <View style={styles.gameBody}>
               {/* Chướng ngại vật câu hỏi */}
               <View style={styles.questionSection}>
-                <View style={styles.errorTag}>
-                  <Text style={styles.errorTagText}>🛑 Error: Run-on Sentence</Text>
-                </View>
-
-                <View style={styles.sentenceBox}>
-                  <Text style={styles.sentenceText}>
-                    "{currentQuestion.sentence_runon}"
+                <View
+                  style={[
+                    styles.errorTag,
+                    {
+                      backgroundColor: statusColors.error.background,
+                      borderColor: statusColors.error.border,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.errorTagText, { color: statusColors.error.text }]}>
+                    🛑 Error: Run-on Sentence
                   </Text>
                 </View>
 
-                <Text style={styles.targetPointText}>
+                <View
+                  style={[
+                    styles.sentenceBox,
+                    { backgroundColor: theme.backgroundSelected, borderColor: theme.border },
+                  ]}
+                >
+                  <Text style={[styles.sentenceText, { color: theme.text }]}>
+                    &quot;{currentQuestion.sentence_runon}&quot;
+                  </Text>
+                </View>
+
+                <Text style={[styles.targetPointText, { color: theme.primary }]}>
                   Target Point:{' '}
-                  <Text style={styles.targetPointHighlight}>
+                  <Text style={[styles.targetPointHighlight, { color: theme.text }]}>
                     {currentQuestion.target_blank}
                   </Text>
                 </Text>
@@ -206,19 +288,22 @@ export default function PunctuationMaze() {
               {/* Các ngã đường lựa chọn dấu câu */}
               <View style={styles.optionsList}>
                 {currentQuestion.options.map((option) => {
-                  let optionCardStyle = styles.optionDefault;
-                  let optionTextStyle = styles.optionTextDefault;
+                  let optionBackground: string = theme.backgroundSelected;
+                  let optionBorder: string = theme.border;
+                  let optionColor: string = theme.text;
 
                   if (isAnswered) {
                     if (option.correct) {
-                      optionCardStyle = styles.optionCorrect;
-                      optionTextStyle = styles.optionTextCorrect;
+                      optionBackground = statusColors.success.background;
+                      optionBorder = statusColors.success.border;
+                      optionColor = statusColors.success.text;
                     } else if (selectedOption?.id === option.id) {
-                      optionCardStyle = styles.optionIncorrect;
-                      optionTextStyle = styles.optionTextIncorrect;
+                      optionBackground = statusColors.error.background;
+                      optionBorder = statusColors.error.border;
+                      optionColor = statusColors.error.text;
                     } else {
-                      optionCardStyle = styles.optionDisabled;
-                      optionTextStyle = styles.optionTextDisabled;
+                      optionBackground = theme.backgroundElement;
+                      optionBorder = theme.border;
                     }
                   }
 
@@ -228,12 +313,25 @@ export default function PunctuationMaze() {
                       disabled={isAnswered}
                       activeOpacity={0.8}
                       onPress={() => handleOptionClick(option)}
-                      style={[styles.optionCard, optionCardStyle]}
+                      style={[
+                        styles.optionCard,
+                        { backgroundColor: optionBackground, borderColor: optionBorder },
+                        isAnswered && selectedOption?.id !== option.id && !option.correct
+                          ? { opacity: 0.65 }
+                          : undefined,
+                      ]}
                     >
-                      <View style={styles.optionIdBadge}>
-                        <Text style={styles.optionIdText}>{option.id}</Text>
+                      <View
+                        style={[
+                          styles.optionIdBadge,
+                          { backgroundColor: theme.background, borderColor: theme.border },
+                        ]}
+                      >
+                        <Text style={[styles.optionIdText, { color: theme.primary }]}>
+                          {option.id}
+                        </Text>
                       </View>
-                      <Text style={[styles.optionText, optionTextStyle]}>
+                      <Text style={[styles.optionText, { color: optionColor }]}>
                         {option.text}
                       </Text>
                     </TouchableOpacity>
@@ -247,39 +345,47 @@ export default function PunctuationMaze() {
                   style={[
                     styles.feedbackBox,
                     selectedOption.correct
-                      ? styles.feedbackCorrect
-                      : styles.feedbackIncorrect,
+                      ? {
+                          backgroundColor: statusColors.success.background,
+                          borderColor: statusColors.success.border,
+                        }
+                      : {
+                          backgroundColor: statusColors.error.background,
+                          borderColor: statusColors.error.border,
+                        },
                   ]}
                 >
                   <Text
                     style={[
                       styles.feedbackTitle,
-                      selectedOption.correct
-                        ? styles.feedbackTitleCorrect
-                        : styles.feedbackTitleIncorrect,
+                      {
+                        color: selectedOption.correct
+                          ? statusColors.success.text
+                          : statusColors.error.text,
+                      },
                     ]}
                   >
-                    {selectedOption.correct ? '✅ Chính xác!' : '❌ Chưa chính xác'}
+                    {selectedOption.correct ? 'Correct!' : 'Incorrect'}
                   </Text>
-                  <Text style={styles.feedbackExplanation}>
+                  <Text style={[styles.feedbackExplanation, { color: theme.textSecondary }]}>
                     {selectedOption.explanation}
                   </Text>
 
                   {currentQuestion.skill_tip && (
-                    <View style={styles.tipBox}>
-                      <Text style={styles.tipText}>
-                        💡 <Text style={styles.tipBold}>IELTS Tip:</Text>{' '}
+                    <View style={[styles.tipBox, { backgroundColor: theme.backgroundSelected }]}>
+                      <Text style={[styles.tipText, { color: theme.textSecondary }]}>
+                        💡 <Text style={[styles.tipBold, { color: theme.primary }]}>IELTS Tip:</Text>{' '}
                         {currentQuestion.skill_tip}
                       </Text>
                     </View>
                   )}
 
                   <TouchableOpacity
-                    style={styles.nextButton}
+                    style={[styles.nextButton, { backgroundColor: theme.primary }]}
                     activeOpacity={0.85}
                     onPress={handleNext}
                   >
-                    <Text style={styles.nextButtonText}>
+                    <Text style={[styles.nextButtonText, { color: theme.background }]}>
                       {currentLevel < questionsData.length - 1
                         ? 'Next Question'
                         : 'View Results'}

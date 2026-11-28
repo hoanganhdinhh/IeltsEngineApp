@@ -48,6 +48,22 @@ const getRandomBlock = (nounColumns: NounColumn[]): FallingBlock => {
 
 export default function CollocationTetris() {
   const theme = useTheme();
+  const isDark = theme.background === '#0d1822';
+  const feedbackColors = isDark
+    ? {
+        success: { background: '#123b2e', border: '#34d399', text: '#a7f3d0' },
+        error: { background: '#3f2027', border: '#fb7185', text: '#fecdd3' },
+      }
+    : {
+        success: { background: '#dcfce7', border: '#16a34a', text: '#166534' },
+        error: { background: '#fee2e2', border: '#dc2626', text: '#991b1b' },
+      };
+  const stackedBlockColors = isDark
+    ? { background: '#14532d', border: '#22c55e', text: '#dcfce7' }
+    : { background: '#dcfce7', border: '#86efac', text: '#166534' };
+  const overlayBackground = isDark
+    ? 'rgba(13, 24, 34, 0.94)'
+    : 'rgba(243, 246, 250, 0.94)';
   const [nounColumns, setNounColumns] = useState<NounColumn[]>([]);
   const [score, setScore] = useState<number>(0);
   const [highScore, setHighScore] = useState<number>(0);
@@ -229,17 +245,19 @@ export default function CollocationTetris() {
 
   if (loading) {
     return (
-      <View style={styles.centerScreen}>
-        <ActivityIndicator size="large" color="#60a5fa" />
-        <Text style={styles.loadingText}>Currently loading data from Firebase...</Text>
+      <View style={[styles.centerScreen, { backgroundColor: theme.background }]}>
+        <ActivityIndicator size="large" color={theme.primary} />
+        <Text style={[styles.loadingText, { color: theme.textSecondary }]}>
+          Currently loading data from Firebase...
+        </Text>
       </View>
     );
   }
 
   if (loadError || nounColumns.length === 0) {
     return (
-      <View style={styles.centerScreen}>
-        <Text style={styles.errorText}>
+      <View style={[styles.centerScreen, { backgroundColor: theme.background }]}>
+        <Text style={[styles.errorText, { color: theme.text }]}>
           {loadError || 'No Collocation Tetris data found in Firebase.'}
         </Text>
       </View>
@@ -249,15 +267,26 @@ export default function CollocationTetris() {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <View style={styles.header}>
-        <Text style={styles.title}>COLLOCATION TETRIS</Text>
+        <Text style={[styles.title, { color: theme.primary }]}>COLLOCATION TETRIS</Text>
         <View style={styles.scoreRow}>
-          <View style={styles.scoreBadge}>
-            <Text style={styles.scoreLabel}>SCORE</Text>
-            <Text style={styles.scoreValue}>{score}</Text>
+          <View style={[
+            styles.scoreBadge,
+            { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+          ]}>
+            <Text style={[styles.scoreLabel, { color: theme.textSecondary }]}>SCORE</Text>
+            <Text style={[styles.scoreValue, { color: theme.primary }]}>{score}</Text>
           </View>
-          <View style={styles.scoreBadge}>
-            <Text style={styles.scoreLabel}>🏆 BEST</Text>
-            <Text style={[styles.scoreValue, styles.highScoreValue]}>{highScore}</Text>
+          <View style={[
+            styles.scoreBadge,
+            { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+          ]}>
+            <Text style={[styles.scoreLabel, { color: theme.textSecondary }]}>🏆 BEST</Text>
+            <Text style={[
+              styles.scoreValue,
+              { color: isDark ? '#fbbf24' : '#8a5a00' },
+            ]}>
+              {highScore}
+            </Text>
           </View>
         </View>
       </View>
@@ -267,15 +296,30 @@ export default function CollocationTetris() {
           <View
             style={[
               styles.feedbackBanner,
-              feedback.isCorrect ? styles.feedbackSuccess : styles.feedbackError,
+              {
+                backgroundColor: feedback.isCorrect
+                  ? feedbackColors.success.background
+                  : feedbackColors.error.background,
+                borderColor: feedback.isCorrect
+                  ? feedbackColors.success.border
+                  : feedbackColors.error.border,
+              },
             ]}
           >
-            <Text style={styles.feedbackText}>{feedback.message}</Text>
+            <Text style={[
+              styles.feedbackText,
+              { color: feedback.isCorrect ? feedbackColors.success.text : feedbackColors.error.text },
+            ]}>
+              {feedback.message}
+            </Text>
           </View>
         )}
       </View>
 
-      <View style={styles.boardContainer}>
+      <View style={[
+        styles.boardContainer,
+        { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+      ]}>
         <View style={styles.columnsWrapper}>
           {nounColumns.map((col, colIndex) => {
             const isActiveColumn = isPlaying && currentBlock?.currentColumn === colIndex;
@@ -286,16 +330,34 @@ export default function CollocationTetris() {
                 key={col.id}
                 activeOpacity={0.9}
                 onPress={() => selectColumnDirectly(colIndex)}
-                style={[styles.column, isActiveColumn && styles.activeColumn]}
+                style={[
+                  styles.column,
+                  {
+                    borderRightColor: theme.border,
+                    backgroundColor: isActiveColumn ? theme.backgroundSelected : 'transparent',
+                  },
+                ]}
               >
                 {/* Khối đang rơi trong cột này */}
                 {isActiveColumn && currentBlock && (
-                  <View style={[styles.fallingBlock, { top: `${currentBlock.yPos}%` }]}>
-                    <Text style={styles.blockType}>{currentBlock.type}</Text>
-                    <Text style={styles.blockWord} numberOfLines={1}>
+                  <View style={[
+                    styles.fallingBlock,
+                    {
+                      top: `${currentBlock.yPos}%`,
+                      backgroundColor: theme.primary,
+                      borderColor: theme.backgroundSelected,
+                    },
+                  ]}>
+                    <Text style={[
+                      styles.blockType,
+                      { backgroundColor: theme.backgroundElement, color: theme.primary },
+                    ]}>
+                      {currentBlock.type}
+                    </Text>
+                    <Text style={[styles.blockWord, { color: theme.background }]} numberOfLines={1}>
                       {currentBlock.adjectiveOrVerb}
                     </Text>
-                    <Text style={styles.blockMeaning} numberOfLines={2}>
+                    <Text style={[styles.blockMeaning, { color: theme.background }]} numberOfLines={2}>
                       {currentBlock.meaning}
                     </Text>
                   </View>
@@ -305,16 +367,27 @@ export default function CollocationTetris() {
                   {colStack.map((item, idx) => (
                     <View
                       key={`${item.adjectiveOrVerb}-${idx}`}
-                      style={styles.stackedBlock}
+                      style={[
+                        styles.stackedBlock,
+                        {
+                          backgroundColor: stackedBlockColors.background,
+                          borderColor: stackedBlockColors.border,
+                        },
+                      ]}
                     >
-                      <Text style={styles.stackedText}>{item.adjectiveOrVerb}</Text>
+                      <Text style={[styles.stackedText, { color: stackedBlockColors.text }]}>
+                        {item.adjectiveOrVerb}
+                      </Text>
                     </View>
                   ))}
                 </View>
 
-                <View style={styles.columnFooter}>
-                  <Text style={styles.nounTitle}>{col.noun}</Text>
-                  <Text style={styles.stackCount}>{colStack.length}/3</Text>
+                <View style={[
+                  styles.columnFooter,
+                  { backgroundColor: theme.backgroundSelected, borderTopColor: theme.border },
+                ]}>
+                  <Text style={[styles.nounTitle, { color: theme.text }]}>{col.noun}</Text>
+                  <Text style={[styles.stackCount, { color: theme.textSecondary }]}>{colStack.length}/3</Text>
                 </View>
               </TouchableOpacity>
             );
@@ -322,15 +395,19 @@ export default function CollocationTetris() {
         </View>
 
         {(!isPlaying || isGameOver) && (
-          <View style={styles.overlay}>
-            <Text style={styles.overlayTitle}>
+          <View style={[styles.overlay, { backgroundColor: overlayBackground }]}>
+            <Text style={[styles.overlayTitle, { color: theme.text }]}>
               {isGameOver ? 'Game Over' : 'Ready to Play'}
             </Text>
-            <Text style={styles.overlaySubtitle}>
+            <Text style={[styles.overlaySubtitle, { color: theme.textSecondary }]}>
               Move each word to the noun it collocates with. Fill a column to end the game.
             </Text>
-            <TouchableOpacity style={styles.startBtn} onPress={startGame} activeOpacity={0.8}>
-              <Text style={styles.startBtnText}>
+            <TouchableOpacity
+              style={[styles.startBtn, { backgroundColor: theme.primary }]}
+              onPress={startGame}
+              activeOpacity={0.8}
+            >
+              <Text style={[styles.startBtnText, { color: theme.background }]}>
                 {isGameOver ? 'Play Again' : 'Start Game'}
               </Text>
             </TouchableOpacity>
@@ -340,28 +417,41 @@ export default function CollocationTetris() {
 
       <View style={styles.controlsRow}>
         <TouchableOpacity
-          style={[styles.controlBtn, !isPlaying && styles.controlBtnDisabled]}
+          style={[
+            styles.controlBtn,
+            { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+            !isPlaying && styles.controlBtnDisabled,
+          ]}
           onPress={moveLeft}
           disabled={!isPlaying}
           activeOpacity={0.7}
         >
-          <Text style={styles.controlBtnText}>LEFT</Text>
+          <Text style={[styles.controlBtnText, { color: theme.text }]}>LEFT</Text>
         </TouchableOpacity>
         <TouchableOpacity
-          style={[styles.controlBtn, styles.dropBtn, !isPlaying && styles.controlBtnDisabled]}
+          style={[
+            styles.controlBtn,
+            styles.dropBtn,
+            { backgroundColor: theme.primary, borderColor: theme.primary },
+            !isPlaying && styles.controlBtnDisabled,
+          ]}
           onPress={dropFaster}
           disabled={!isPlaying}
           activeOpacity={0.7}
         >
-          <Text style={styles.controlBtnText}>DROP</Text>
+          <Text style={[styles.controlBtnText, { color: theme.background }]}>DROP</Text>
         </TouchableOpacity>
         <TouchableOpacity
-          style={[styles.controlBtn, !isPlaying && styles.controlBtnDisabled]}
+          style={[
+            styles.controlBtn,
+            { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+            !isPlaying && styles.controlBtnDisabled,
+          ]}
           onPress={moveRight}
           disabled={!isPlaying}
           activeOpacity={0.7}
         >
-          <Text style={styles.controlBtnText}>RIGHT</Text>
+          <Text style={[styles.controlBtnText, { color: theme.text }]}>RIGHT</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -369,250 +459,195 @@ export default function CollocationTetris() {
 }
 
 const styles = StyleSheet.create({
-                container: {
-                flex: 1,
-                backgroundColor: '#0f172a', // slate-900
-                paddingHorizontal: 14,
-                paddingVertical: 10,
-                justifyContent: 'space-between',
-                },
-                centerScreen: {
-                flex: 1,
-                backgroundColor: '#0f172a',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: 24,
-                },
-                loadingText: {
-                color: '#ffffff',
-                marginTop: 12,
-                fontSize: 16,
-                },
-                errorText: {
-                color: '#f87171',
-                fontSize: 16,
-                textAlign: 'center',
-                },
-                // Header
-                header: {
-                alignItems: 'center',
-                gap: 10,
-                marginTop: 4,
-                },
-                title: {
-                fontSize: 22,
-                fontWeight: '900',
-                color: '#818cf8', // indigo-400
-                letterSpacing: 1.5,
-                },
-                scoreRow: {
-                flexDirection: 'row',
-                gap: 14,
-                },
-                scoreBadge: {
-                backgroundColor: '#1e293b',
-                paddingHorizontal: 16,
-                paddingVertical: 6,
-                borderRadius: 10,
-                borderWidth: 1,
-                borderColor: '#334155',
-                alignItems: 'center',
-                minWidth: 100,
-                },
-                scoreLabel: {
-                fontSize: 10,
-                fontWeight: '700',
-                color: '#94a3b8',
-                },
-                scoreValue: {
-                fontSize: 18,
-                fontWeight: '800',
-                color: '#38bdf8', // sky-400
-                },
-                highScoreValue: {
-                color: '#fbbf24', // amber-400
-                },
-                // Feedback
-                feedbackContainer: {
-                height: 36,
-                justifyContent: 'center',
-                alignItems: 'center',
-                },
-                feedbackBanner: {
-                paddingHorizontal: 14,
-                paddingVertical: 6,
-                borderRadius: 20,
-                },
-                feedbackSuccess: {
-                backgroundColor: 'rgba(16, 185, 129, 0.2)',
-                borderWidth: 1,
-                borderColor: '#10b981',
-                },
-                feedbackError: {
-                backgroundColor: 'rgba(239, 68, 68, 0.2)',
-                borderWidth: 1,
-                borderColor: '#ef4444',
-                },
-                feedbackText: {
-                color: '#ffffff',
-                fontSize: 12,
-                fontWeight: '700',
-                },
-                // Game Board
-                boardContainer: {
-                flex: 1,
-                backgroundColor: '#1e293b',
-                borderRadius: 16,
-                borderWidth: 1,
-                borderColor: '#334155',
-                overflow: 'hidden',
-                marginVertical: 8,
-                },
-                columnsWrapper: {
-                flex: 1,
-                flexDirection: 'row',
-                },
-                column: {
-                flex: 1,
-                borderRightWidth: 1,
-                borderRightColor: '#334155',
-                justifyContent: 'flex-end',
-                position: 'relative',
-                },
-                activeColumn: {
-                backgroundColor: 'rgba(99, 102, 241, 0.08)',
-                },
-                fallingBlock: {
-                position: 'absolute',
-                left: 4,
-                right: 4,
-                backgroundColor: '#4f46e5', // indigo-600
-                borderRadius: 10,
-                paddingVertical: 8,
-                paddingHorizontal: 6,
-                alignItems: 'center',
-                borderWidth: 1.5,
-                borderColor: '#a5b4fc',
-                zIndex: 10,
-                elevation: 5,
-                },
-                blockType: {
-                fontSize: 9,
-                fontWeight: '800',
-                color: '#c7d2fe',
-                backgroundColor: 'rgba(15, 23, 42, 0.4)',
-                paddingHorizontal: 6,
-                paddingVertical: 1,
-                borderRadius: 4,
-                marginBottom: 2,
-                },
-                blockWord: {
-                fontSize: 13,
-                fontWeight: '800',
-                color: '#ffffff',
-                textAlign: 'center',
-                },
-                blockMeaning: {
-                fontSize: 10,
-                color: '#e0e7ff',
-                marginTop: 2,
-                },
-                stackedArea: {
-                paddingHorizontal: 4,
-                paddingBottom: 6,
-                gap: 4,
-                },
-                stackedBlock: {
-                backgroundColor: '#059669', // emerald-600
-                paddingVertical: 6,
-                paddingHorizontal: 4,
-                borderRadius: 6,
-                alignItems: 'center',
-                borderWidth: 1,
-                borderColor: '#34d399',
-                },
-                stackedText: {
-                color: '#ffffff',
-                fontSize: 11,
-                fontWeight: '700',
-                },
-                columnFooter: {
-                backgroundColor: '#0f172a',
-                paddingVertical: 10,
-                paddingHorizontal: 4,
-                alignItems: 'center',
-                borderTopWidth: 2,
-                borderTopColor: '#475569',
-                },
-                nounTitle: {
-                color: '#f8fafc',
-                fontSize: 12,
-                fontWeight: '800',
-                textAlign: 'center',
-                },
-                stackCount: {
-                color: '#94a3b8',
-                fontSize: 10,
-                marginTop: 2,
-                },
-                // Overlay
-                overlay: {
-                ...StyleSheet.absoluteFill,
-                backgroundColor: 'rgba(15, 23, 42, 0.88)',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: 24,
-                zIndex: 20,
-                },
-                overlayTitle: {
-                fontSize: 26,
-                fontWeight: '900',
-                color: '#ffffff',
-                marginBottom: 8,
-                },
-                overlaySubtitle: {
-                fontSize: 14,
-                color: '#cbd5e1',
-                textAlign: 'center',
-                marginBottom: 20,
-                lineHeight: 20,
-                },
-                startBtn: {
-                backgroundColor: '#4f46e5',
-                paddingHorizontal: 28,
-                paddingVertical: 14,
-                borderRadius: 12,
-                },
-                startBtnText: {
-                color: '#ffffff',
-                fontSize: 16,
-                fontWeight: '800',
-                },
-                // Controls
-                controlsRow: {
-                flexDirection: 'row',
-                gap: 10,
-                marginBottom: 4,
-                },
-                controlBtn: {
-                flex: 1,
-                backgroundColor: '#1e293b',
-                paddingVertical: 15,
-                borderRadius: 12,
-                alignItems: 'center',
-                borderWidth: 1,
-                borderColor: '#334155',
-                },
-                dropBtn: {
-                backgroundColor: '#312e81',
-                borderColor: '#4f46e5',
-                },
-                controlBtnDisabled: {
-                opacity: 0.4,
-                },
-                controlBtnText: {
-                color: '#ffffff',
-                fontSize: 15,
-                fontWeight: '700',
-                },
+  container: {
+    flex: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    justifyContent: 'space-between',
+  },
+  centerScreen: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 16,
+  },
+  errorText: {
+    fontSize: 16,
+    textAlign: 'center',
+  },
+  header: {
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 4,
+  },
+  title: {
+    fontSize: 22,
+    fontWeight: '900',
+    letterSpacing: 1.5,
+  },
+  scoreRow: {
+    flexDirection: 'row',
+    gap: 14,
+  },
+  scoreBadge: {
+    paddingHorizontal: 16,
+    paddingVertical: 6,
+    borderRadius: 10,
+    borderWidth: 1,
+    alignItems: 'center',
+    minWidth: 100,
+  },
+  scoreLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  scoreValue: {
+    fontSize: 18,
+    fontWeight: '800',
+  },
+  feedbackContainer: {
+    height: 36,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  feedbackBanner: {
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 20,
+    borderWidth: 1,
+  },
+  feedbackText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  boardContainer: {
+    flex: 1,
+    borderRadius: 16,
+    borderWidth: 1,
+    overflow: 'hidden',
+    marginVertical: 8,
+  },
+  columnsWrapper: {
+    flex: 1,
+    flexDirection: 'row',
+  },
+  column: {
+    flex: 1,
+    borderRightWidth: 1,
+    justifyContent: 'flex-end',
+    position: 'relative',
+  },
+  fallingBlock: {
+    position: 'absolute',
+    left: 4,
+    right: 4,
+    borderRadius: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    borderWidth: 1.5,
+    zIndex: 10,
+    elevation: 5,
+  },
+  blockType: {
+    fontSize: 9,
+    fontWeight: '800',
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 4,
+    marginBottom: 2,
+  },
+  blockWord: {
+    fontSize: 13,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  blockMeaning: {
+    fontSize: 10,
+    marginTop: 2,
+  },
+  stackedArea: {
+    paddingHorizontal: 4,
+    paddingBottom: 6,
+    gap: 4,
+  },
+  stackedBlock: {
+    paddingVertical: 6,
+    paddingHorizontal: 4,
+    borderRadius: 6,
+    alignItems: 'center',
+    borderWidth: 1,
+  },
+  stackedText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  columnFooter: {
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    borderTopWidth: 2,
+  },
+  nounTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  stackCount: {
+    fontSize: 10,
+    marginTop: 2,
+  },
+  overlay: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+    zIndex: 20,
+  },
+  overlayTitle: {
+    fontSize: 26,
+    fontWeight: '900',
+    marginBottom: 8,
+  },
+  overlaySubtitle: {
+    fontSize: 14,
+    textAlign: 'center',
+    marginBottom: 20,
+    lineHeight: 20,
+  },
+  startBtn: {
+    paddingHorizontal: 28,
+    paddingVertical: 14,
+    borderRadius: 12,
+  },
+  startBtnText: {
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  controlsRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 4,
+  },
+  controlBtn: {
+    flex: 1,
+    paddingVertical: 15,
+    borderRadius: 12,
+    alignItems: 'center',
+    borderWidth: 1,
+  },
+  dropBtn: {
+    elevation: 2,
+  },
+  controlBtnDisabled: {
+    opacity: 0.5,
+  },
+  controlBtnText: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
 });

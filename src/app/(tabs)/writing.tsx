@@ -1,23 +1,43 @@
-import React, { useState } from 'react';
+import axios, { isAxiosError } from 'axios';
+import { signOut } from 'firebase/auth';
 import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  ScrollView,
+  Award,
+  FileText,
+  PenLine,
+  Sparkles,
+} from 'lucide-react-native';
+import { useState } from 'react';
+import {
   ActivityIndicator,
-  StyleSheet,
   Alert,
   KeyboardAvoidingView,
   Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
-import axios from 'axios';
-import { signOut } from 'firebase/auth';
 import { auth } from '../../../firebaseConfig';
 import { useTheme } from '../../hooks/use-theme';
 
-// Đã sửa lại đúng cổng 5000 khớp với Flask Backend
-const API_URL = 'https://ieltsapi.hoanganh.cloud/score';
+const apiBaseUrl =
+  process.env.EXPO_PUBLIC_WRITING_API_URL || 'http://192.168.1.245:5000';
+const API_URL = `${apiBaseUrl.replace(/\/$/, '')}/score`;
+
+interface WritingApiResponse {
+  ml_overall_score: number;
+  rubric_overall_score: number;
+  final_band_score: number;
+  criteria_scores: {
+    task_achievement: number;
+    coherence_cohesion: number;
+    lexical_resource: number;
+    grammar_range_accuracy: number;
+  };
+  feedback: string | string[];
+}
 
 export default function WritingGradingScreen() {
   const theme = useTheme();
@@ -25,20 +45,24 @@ export default function WritingGradingScreen() {
   const [prompt, setPrompt] = useState('');
   const [essay, setEssay] = useState('');
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState(null);
+  const [result, setResult] = useState<WritingApiResponse | null>(null);
 
   const wordCount = essay.trim() === '' ? 0 : essay.trim().split(/\s+/).length;
   const minWords = selectedTask === 'Task 1' ? 150 : 250;
+  const wordProgress = Math.min(wordCount / minWords, 1);
+  const criteria = result
+    ? [
+        {
+          label: selectedTask === 'Task 1' ? 'Task Achievement' : 'Task Response',
+          score: result.criteria_scores.task_achievement,
+        },
+        { label: 'Coherence & Cohesion', score: result.criteria_scores.coherence_cohesion },
+        { label: 'Lexical Resource', score: result.criteria_scores.lexical_resource },
+        { label: 'Grammar Range & Accuracy', score: result.criteria_scores.grammar_range_accuracy },
+      ]
+    : [];
 
-  const handleLogout = async () => {
-    try {
-      await signOut(auth);
-    } catch (error) {
-      Alert.alert('Error', 'Could not sign out at this time.');
-    }
-  };
-
-  const handleSelectTask = (task) => {
+  const handleSelectTask = (task: string) => {
     setSelectedTask(task);
     setResult(null);
   };
@@ -61,8 +85,7 @@ export default function WritingGradingScreen() {
     setResult(null);
 
     try {
-      // Gửi đúng tên biến mà Flask Backend đang chờ: task_type, question, essay
-      const response = await axios.post(
+      const response = await axios.post<WritingApiResponse>(
         API_URL,
         {
           task_type: selectedTask,
@@ -77,7 +100,10 @@ export default function WritingGradingScreen() {
       console.error('Error submitting essay for grading:', error);
       Alert.alert(
         'Error',
-        'Can not connect to the grading service. Please try again later.'
+        isAxiosError<{ error?: string }>(error)
+          ? error.response?.data?.error ??
+              'Cannot connect to the grading service. Please try again later.'
+          : 'An unexpected error occurred while grading. Please try again.'
       );
     } finally {
       setLoading(false);
@@ -86,168 +112,242 @@ export default function WritingGradingScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: theme.background }}
+      style={[styles.screen, { backgroundColor: theme.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <ScrollView
-        style={[styles.container, { backgroundColor: theme.background }]}
-        contentContainerStyle={{ paddingBottom: 60 }}
+        style={{ backgroundColor: theme.background }}
+        contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.headerRow}>
-          <Text style={[styles.header, { color: theme.text }]}>Scoring Writing IELTS</Text>
-          <TouchableOpacity onPress={handleLogout} style={styles.logoutBtn}>
-            {/* <Text style={styles.logoutText}>Thoát</Text> */}
-          </TouchableOpacity>
+          <View style={styles.brand}>
+            {/* <View style={[styles.brandIcon, { backgroundColor: theme.backgroundSelected }]}>
+              <Sparkles size={19} color={theme.primary} />
+            </View> */}
+            <View>
+              {/* <Text style={[styles.eyebrow, { color: theme.primary }]}>IELTS PRACTICE</Text> */}
+              <Text style={[styles.header, { color: theme.text }]}>Writing Ielts AI </Text>
+            </View>
+          </View>
+          {/* <TouchableOpacity
+            onPress={handleLogout}
+            style={[styles.logoutBtn, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}
+            accessibilityRole="button"
+            accessibilityLabel="Sign out"
+          >
+            <LogOut size={18} color={theme.textSecondary} />
+          </TouchableOpacity> */}
         </View>
 
-        {/* 1. Bộ chọn Task */}
-        <Text style={[styles.sectionLabel, { color: theme.text }]}>1. Choose Task:</Text>
+        <View style={[styles.heroCard, { backgroundColor: theme.primary }]}>
+          
+          <Text style={styles.heroTitle}>Write with purpose.</Text>
+          <Text style={styles.heroDescription}>
+            Get an estimated band score and clear feedback across the four IELTS criteria.
+          </Text>
+          <View style={styles.heroFooter}>
+            <View style={styles.heroDot} />
+            <Text style={styles.heroFooterText}>Task 1 & Task 2 practice</Text>
+          </View>
+        </View>
+
+        <View style={styles.sectionHeading}>
+          {/* <Text style={[styles.stepNumber, { color: theme.primary, backgroundColor: theme.backgroundSelected }]}>01</Text> */}
+          <View>
+            <Text style={[styles.sectionTitle, { color: theme.text }]}>Choose a task</Text>
+            <Text style={[styles.sectionHint, { color: theme.textSecondary }]}>Select the format you’re practising</Text>
+          </View>
+        </View>
         <View style={styles.taskSelector}>
-          {['Task 1', 'Task 2'].map((task) => {
+          {['Task 1', 'Task 2'].map((task: string) => {
             const isActive = selectedTask === task;
             return (
               <TouchableOpacity
                 key={task}
                 style={[
                   styles.taskBtn,
-                  { backgroundColor: theme.backgroundSelected, borderColor: theme.border },
-                  isActive && styles.taskBtnActive,
+                  {
+                    backgroundColor: isActive ? theme.backgroundSelected : theme.backgroundElement,
+                    borderColor: isActive ? theme.primary : theme.border,
+                  },
                 ]}
                 onPress={() => handleSelectTask(task)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isActive }}
               >
-                <Text style={[
-                  styles.taskBtnText,
-                  { color: theme.textSecondary },
-                  isActive && styles.taskBtnTextActive,
-                ]}>
-                  {task} {task === 'Task 1' ? '(150 words)' : '(250 words)'}
-                </Text>
+                <View style={[styles.taskIcon, { backgroundColor: isActive ? theme.primary : theme.backgroundSelected }]}>
+                  {task === 'Task 1' ? (
+                    <FileText size={18} color={isActive ? '#ffffff' : theme.primary} />
+                  ) : (
+                    <PenLine size={18} color={isActive ? '#ffffff' : theme.primary} />
+                  )}
+                </View>
+                <View style={styles.taskTextGroup}>
+                  <Text style={[styles.taskBtnText, { color: theme.text }]}>{task}</Text>
+                  <Text style={[styles.taskSubtitle, { color: theme.textSecondary }]}>
+                    {task === 'Task 1' ? 'Report · 150 words' : 'Essay · 250 words'}
+                  </Text>
+                </View>
+                <View style={[styles.taskRadio, { borderColor: isActive ? theme.primary : theme.border }]}>
+                  {isActive && <View style={[styles.taskRadioInner, { backgroundColor: theme.primary }]} />}
+                </View>
               </TouchableOpacity>
             );
           })}
         </View>
 
-        {/* 2. Ô nhập Đề bài */}
-        <Text style={[styles.sectionLabel, { color: theme.text }]}>2. Enter the task ({selectedTask}):</Text>
-        <TextInput
-          style={[
-            styles.promptInput,
-            { backgroundColor: theme.backgroundElement, borderColor: theme.border, color: theme.text },
-          ]}
-          multiline
-          placeholder={
-            selectedTask === 'Task 1'
-              ? 'For example: The chart below shows the percentage of households...'
-              : 'For example: Some people think that parents should teach children...'
-          }
-          placeholderTextColor="#94a3b8"
-          value={prompt}
-          onChangeText={setPrompt}
-          textAlignVertical="top"
-        />
+        <View style={styles.sectionHeading}>
+          {/* <Text style={[styles.stepNumber, { color: theme.primary, backgroundColor: theme.backgroundSelected }]}>02</Text> */}
+          <View>
+            <Text style={[styles.sectionTitle, { color: theme.text }]}>Add the question</Text>
+            <Text style={[styles.sectionHint, { color: theme.textSecondary }]}>Paste or type your IELTS prompt</Text>
+          </View>
+        </View>
+        <View style={[styles.inputCard, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+          <View style={styles.inputTitleRow}>
+            <View style={[styles.inputIcon, { backgroundColor: theme.backgroundSelected }]}>
+              <FileText size={17} color={theme.primary} />
+            </View>
+            <Text style={[styles.inputTitle, { color: theme.text }]}>Writing topic</Text>
+          </View>
+          <TextInput
+            style={[styles.textInput, styles.promptInput, { color: theme.text }]}
+            multiline
+            placeholder={
+              selectedTask === 'Task 1'
+                ? 'e.g. The chart below shows the percentage of households...'
+                : 'e.g. Some people believe that parents should teach children...'
+            }
+            placeholderTextColor={theme.textSecondary}
+            value={prompt}
+            onChangeText={setPrompt}
+            textAlignVertical="top"
+          />
+        </View>
 
-        {/* 3. Ô nhập Bài làm */}
-        <View style={styles.essayHeaderRow}>
-          <Text style={[styles.sectionLabel, { color: theme.text }]}>3. Enter your essay:</Text>
-          <Text
-            style={[
-              styles.wordCountText,
-              wordCount >= minWords ? styles.wordCountGood : styles.wordCountWarn,
-            ]}
-          >
-            {wordCount} / {minWords} words
+        <View style={styles.sectionHeading}>
+          {/* <Text style={[styles.stepNumber, { color: theme.primary, backgroundColor: theme.backgroundSelected }]}>03</Text> */}
+          <View style={styles.essaySectionHeading}>
+            <View>
+              <Text style={[styles.sectionTitle, { color: theme.text }]}>Write your response</Text>
+              <Text style={[styles.sectionHint, { color: theme.textSecondary }]}>Your essay is scored against IELTS criteria</Text>
+            </View>
+            <View style={[styles.wordBadge, { backgroundColor: theme.backgroundSelected }]}>
+              <Text style={[styles.wordCountText, { color: wordCount >= minWords ? '#16a34a' : theme.primary }]}>
+                {wordCount} / {minWords}
+              </Text>
+            </View>
+          </View>
+        </View>
+        <View style={[styles.inputCard, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+          <View style={styles.inputTitleRow}>
+            <View style={[styles.inputIcon, { backgroundColor: theme.backgroundSelected }]}>
+              <PenLine size={17} color={theme.primary} />
+            </View>
+            <Text style={[styles.inputTitle, { color: theme.text }]}>Your essay</Text>
+            <Text style={[styles.wordUnit, { color: theme.textSecondary }]}>words</Text>
+          </View>
+          <TextInput
+            style={[styles.textInput, styles.essayInput, { color: theme.text }]}
+            multiline
+            placeholder="Write your full essay here..."
+            placeholderTextColor={theme.textSecondary}
+            value={essay}
+            onChangeText={setEssay}
+            textAlignVertical="top"
+          />
+          <View style={[styles.progressTrack, { backgroundColor: theme.backgroundSelected }]}>
+            <View
+              style={[
+                styles.progressValue,
+                {
+                  width: `${wordProgress * 100}%`,
+                  backgroundColor: wordCount >= minWords ? '#16a34a' : theme.primary,
+                },
+              ]}
+            />
+          </View>
+          <Text style={[styles.inputHint, { color: theme.textSecondary }]}>
+            Minimum 30 words to submit · Aim for {minWords} words
           </Text>
         </View>
-        <TextInput
-          style={[
-            styles.essayInput,
-            { backgroundColor: theme.backgroundElement, borderColor: theme.border, color: theme.text },
-          ]}
-          multiline
-          placeholder="Enter your entire English essay here..."
-          placeholderTextColor="#94a3b8"
-          value={essay}
-          onChangeText={setEssay}
-          textAlignVertical="top"
-        />
 
-        {/* 4. Nút Submit */}
         <TouchableOpacity
-          style={[styles.submitBtn, loading && styles.submitBtnDisabled]}
+          style={[styles.submitBtn, { backgroundColor: theme.primary }, loading && styles.submitBtnDisabled]}
           onPress={handleSubmit}
           disabled={loading}
+          accessibilityRole="button"
         >
           {loading ? (
             <View style={styles.loadingRow}>
-              <ActivityIndicator color="#fff" style={{ marginRight: 8 }} />
-              <Text style={styles.submitBtnText}>AI is analyzing...</Text>
+              <ActivityIndicator color="#fff" />
+              <Text style={styles.submitBtnText}>Scoring your essay...</Text>
             </View>
           ) : (
-            <Text style={styles.submitBtnText}>Submit</Text>
+            <View style={styles.loadingRow}>
+              {/* <Sparkles size={19} color="#ffffff" /> */}
+              <Text style={styles.submitBtnText}>Submit Essay</Text>
+            </View>
           )}
         </TouchableOpacity>
 
-        {/* 5. Hiển thị Kết quả */}
         {result && (
           <View style={[
             styles.resultCard,
             { backgroundColor: theme.backgroundElement, borderColor: theme.border },
           ]}>
-            <View style={[styles.overallBox, { backgroundColor: theme.backgroundSelected, borderColor: theme.border }]}>
-              <Text style={[styles.overallLabel, { color: theme.primary }]}>OVERALL BAND SCORE ({selectedTask})</Text>
-              <Text style={[styles.overallScore, { color: theme.text }]}>{result.final_band_score}</Text>
-              <Text style={[styles.subScoreText, { color: theme.textSecondary }]}>
-                ML Model: {result.ml_overall_score} | Rubric: {result.rubric_overall_score}
-              </Text>
-            </View>
-
-            {/* Bảng điểm 4 tiêu chí đọc từ criteria_scores */}
-            {result.criteria_scores && (
-              <View style={styles.criteriaContainer}>
-                <View style={styles.criteriaItem}>
-                  <Text style={[styles.criteriaName, { color: theme.textSecondary }]}>
-                    {selectedTask === 'Task 1' ? 'Task Achievement' : 'Task Response'}
-                  </Text>
-                  <Text style={[styles.criteriaScore, { color: theme.text }]}>
-                    {result.criteria_scores.task_achievement}
-                  </Text>
-                </View>
-
-                <View style={styles.criteriaItem}>
-                  <Text style={[styles.criteriaName, { color: theme.textSecondary }]}>Coherence & Cohesion</Text>
-                  <Text style={[styles.criteriaScore, { color: theme.text }]}>
-                    {result.criteria_scores.coherence_cohesion}
-                  </Text>
-                </View>
-
-                <View style={styles.criteriaItem}>
-                  <Text style={[styles.criteriaName, { color: theme.textSecondary }]}>Lexical Resource</Text>
-                  <Text style={[styles.criteriaScore, { color: theme.text }]}>
-                    {result.criteria_scores.lexical_resource}
-                  </Text>
-                </View>
-
-                <View style={styles.criteriaItem}>
-                  <Text style={[styles.criteriaName, { color: theme.textSecondary }]}>Grammatical Range</Text>
-                  <Text style={[styles.criteriaScore, { color: theme.text }]}>
-                    {result.criteria_scores.grammar_range_accuracy}
-                  </Text>
-                </View>
+            <View style={styles.resultHeader}>
+              <View style={[styles.resultIcon, { backgroundColor: theme.backgroundSelected }]}>
+                <Award size={20} color={theme.primary} />
               </View>
-            )}
-
-            {/* Nhận xét chi tiết (Hỗ trợ cả dạng danh sách mảng hoặc chuỗi chữ) */}
-            <Text style={[styles.feedbackHeader, { color: theme.text }]}>Feedback and Suggestions:</Text>
-            {Array.isArray(result.feedback) ? (
-              result.feedback.map((item, index) => (
-                <Text key={index} style={[styles.feedbackItem, { color: theme.textSecondary }]}>
-                  • {item}
+              <View>
+                <Text style={[styles.resultTitle, { color: theme.text }]}>Your estimated band</Text>
+                <Text style={[styles.sectionHint, { color: theme.textSecondary }]}>{selectedTask} assessment</Text>
+              </View>
+            </View>
+            <View style={styles.scoreRow}>
+              <Text style={[styles.overallScore, { color: theme.primary }]}>{result.final_band_score}</Text>
+              <View style={styles.scoreMeta}>
+                <Text style={[styles.scoreCaption, { color: theme.textSecondary }]}>OVERALL SCORE</Text>
+                <Text style={[styles.scoreRange, { color: theme.text }]}>out of 9.0</Text>
+              </View>
+              <View style={[styles.modelScores, { backgroundColor: theme.backgroundSelected }]}>
+                <Text style={[styles.modelScore, { color: theme.text }]}>ML {result.ml_overall_score}</Text>
+                <View style={[styles.modelDivider, { backgroundColor: theme.border }]} />
+                <Text style={[styles.modelScore, { color: theme.text }]}>Rubric {result.rubric_overall_score}</Text>
+              </View>
+            </View>
+            <View style={[styles.resultDivider, { backgroundColor: theme.border }]} />
+            <Text style={[styles.criteriaHeading, { color: theme.text }]}>Score breakdown</Text>
+            <View style={styles.criteriaGrid}>
+              {criteria.map((criterion) => (
+                <View
+                  key={criterion.label}
+                  style={[styles.criteriaCard, { backgroundColor: theme.background, borderColor: theme.border }]}
+                >
+                  <Text style={[styles.criteriaName, { color: theme.textSecondary }]}>{criterion.label}</Text>
+                  <Text style={[styles.criteriaScore, { color: theme.text }]}>{criterion.score}</Text>
+                </View>
+              ))}
+            </View>
+            <View style={[styles.feedbackBox, { backgroundColor: theme.backgroundSelected }]}>
+              <View style={styles.feedbackTitleRow}>
+                <Sparkles size={17} color={theme.primary} />
+                <Text style={[styles.feedbackHeader, { color: theme.text }]}>Feedback & suggestions</Text>
+              </View>
+              {Array.isArray(result.feedback) ? (
+                result.feedback.map((item, index) => (
+                  <Text key={index} style={[styles.feedbackItem, { color: theme.textSecondary }]}>
+                    • {item}
+                  </Text>
+                ))
+              ) : (
+                <Text style={[styles.feedbackBody, { color: theme.textSecondary }]}>
+                  {result.feedback}
                 </Text>
-              ))
-            ) : (
-              <Text style={[styles.feedbackBody, { color: theme.textSecondary }]}>{result.feedback}</Text>
-            )}
+              )}
+            </View>
           </View>
         )}
       </ScrollView>
@@ -256,193 +356,384 @@ export default function WritingGradingScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
-    backgroundColor: '#f1f5f9',
-    paddingHorizontal: 16,
-    paddingTop: 55,
+  },
+  scrollContent: {
+    paddingHorizontal: 20,
+    paddingTop: 52,
+    paddingBottom: 120,
   },
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 22,
+  },
+  brand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  brandIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  eyebrow: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.4,
+    marginBottom: 2,
   },
   header: {
     fontSize: 22,
-    fontWeight: 'bold',
-    color: '#0f172a',
+    fontWeight: '800',
   },
   logoutBtn: {
-    backgroundColor: '#fee2e2',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 6,
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  logoutText: {
-    color: '#dc2626',
+  heroCard: {
+    borderRadius: 22,
+    padding: 20,
+    marginBottom: 26,
+  },
+  heroTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 18,
+  },
+  heroIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
+  },
+  heroTag: {
+    color: 'rgba(255,255,255,0.78)',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.2,
+  },
+  heroTitle: {
+    color: '#ffffff',
+    fontSize: 24,
+    fontWeight: '800',
+    letterSpacing: -0.5,
+    marginBottom: 7,
+  },
+  heroDescription: {
+    color: 'rgba(255,255,255,0.82)',
+    fontSize: 14,
+    lineHeight: 21,
+  },
+  heroFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 18,
+  },
+  heroDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: '#8de0c1',
+    marginRight: 8,
+  },
+  heroFooterText: {
+    color: '#ffffff',
+    fontSize: 12,
     fontWeight: '600',
-    fontSize: 13,
   },
-  sectionLabel: {
-    fontSize: 15,
+  sectionHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 5,
+    marginBottom: 13,
+  },
+  stepNumber: {
+    width: 38,
+    height: 38,
+    borderRadius: 13,
+    textAlign: 'center',
+    textAlignVertical: 'center',
+    overflow: 'hidden',
+    fontSize: 12,
+    fontWeight: '800',
+    marginRight: 11,
+  },
+  sectionTitle: {
+    fontSize: 16,
     fontWeight: '700',
-    color: '#334155',
-    marginBottom: 8,
+    marginBottom: 2,
+  },
+  sectionHint: {
+    fontSize: 12,
+    lineHeight: 17,
   },
   taskSelector: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 16,
+    marginBottom: 8,
   },
   taskBtn: {
     flex: 1,
-    paddingVertical: 12,
-    borderRadius: 8,
-    backgroundColor: '#e2e8f0',
+    minHeight: 82,
+    padding: 11,
+    borderRadius: 16,
+    borderWidth: 1,
+    flexDirection: 'row',
     alignItems: 'center',
     marginHorizontal: 4,
-    borderWidth: 1,
-    borderColor: '#cbd5e1',
   },
-  taskBtnActive: {
-    backgroundColor: '#2563eb',
-    borderColor: '#1d4ed8',
+  taskIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   taskBtnText: {
     fontSize: 14,
-    fontWeight: '600',
-    color: '#475569',
+    fontWeight: '700',
   },
-  taskBtnTextActive: {
-    color: '#ffffff',
+  taskTextGroup: {
+    flex: 1,
+    marginHorizontal: 8,
   },
-  promptInput: {
-    backgroundColor: '#ffffff',
-    borderRadius: 8,
-    padding: 12,
-    minHeight: 90,
+  taskSubtitle: {
+    fontSize: 10,
+    marginTop: 4,
+  },
+  taskRadio: {
+    width: 17,
+    height: 17,
+    borderRadius: 9,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
-    fontSize: 15,
-    color: '#1e293b',
-    marginBottom: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  essayHeaderRow: {
+  taskRadioInner: {
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+  },
+  essaySectionHeading: {
+    flex: 1,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
+  },
+  wordBadge: {
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: 10,
   },
   wordCountText: {
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  inputCard: {
+    borderRadius: 17,
+    borderWidth: 1,
+    padding: 15,
+    marginBottom: 7,
+  },
+  inputTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 11,
+  },
+  inputIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 9,
+  },
+  inputTitle: {
     fontSize: 13,
     fontWeight: '700',
   },
-  wordCountGood: {
-    color: '#16a34a',
+  wordUnit: {
+    fontSize: 11,
+    marginLeft: 'auto',
   },
-  wordCountWarn: {
-    color: '#ea580c',
+  textInput: {
+    fontSize: 14,
+    lineHeight: 21,
+    padding: 0,
+  },
+  promptInput: {
+    minHeight: 78,
   },
   essayInput: {
-    backgroundColor: '#ffffff',
-    borderRadius: 8,
-    padding: 12,
-    minHeight: 180,
-    borderWidth: 1,
-    borderColor: '#cbd5e1',
-    fontSize: 15,
-    color: '#1e293b',
-    marginBottom: 20,
+    minHeight: 205,
+    textAlignVertical: 'top',
+  },
+  progressTrack: {
+    height: 5,
+    borderRadius: 3,
+    overflow: 'hidden',
+    marginTop: 8,
+  },
+  progressValue: {
+    height: '100%',
+    borderRadius: 3,
+  },
+  inputHint: {
+    fontSize: 11,
+    marginTop: 9,
   },
   submitBtn: {
-    backgroundColor: '#2563eb',
-    paddingVertical: 15,
-    borderRadius: 8,
+    minHeight: 56,
+    borderRadius: 16,
     alignItems: 'center',
-    marginBottom: 24,
+    justifyContent: 'center',
+    marginTop: 16,
+    marginBottom: 22,
   },
   submitBtnDisabled: {
-  backgroundColor: '#93c5fd',
+    opacity: 0.72,
   },
   loadingRow: {
-  flexDirection: 'row',
-  alignItems: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   submitBtnText: {
-  color: '#ffffff',
-  fontSize: 16,
-  fontWeight: '700',
+    color: '#ffffff',
+    fontSize: 15,
+    fontWeight: '800',
+    marginLeft: 9,
   },
   resultCard: {
-  backgroundColor: '#ffffff',
-  borderRadius: 12,
-  padding: 16,
-  borderWidth: 1,
-  borderColor: '#cbd5e1',
-  marginBottom: 20,
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 17,
+    marginBottom: 22,
   },
-  overallBox: {
-  backgroundColor: '#eff6ff',
-  padding: 16,
-  borderRadius: 8,
-  alignItems: 'center',
-  marginBottom: 16,
-  borderWidth: 1,
-  borderColor: '#bfdbfe',
+  resultHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
-  overallLabel: {
-  fontSize: 13,
-  fontWeight: '700',
-  color: '#1d4ed8',
-  marginBottom: 4,
+  resultIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
+  },
+  resultTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  scoreRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 15,
   },
   overallScore: {
-  fontSize: 36,
-  fontWeight: '800',
-  color: '#1e3a8a',
+    fontSize: 52,
+    lineHeight: 59,
+    fontWeight: '900',
+    letterSpacing: -2,
   },
-  subScoreText: {
-  fontSize: 12,
-  color: '#475569',
-  marginTop: 4,
-  fontWeight: '500',
+  scoreMeta: {
+    marginLeft: 9,
   },
-  criteriaContainer: {
-  marginBottom: 16,
+  scoreCaption: {
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 0.7,
   },
-  criteriaItem: {
-  flexDirection: 'row',
-  justifyContent: 'space-between',
-  paddingVertical: 10,
-  borderBottomWidth: 1,
-  borderBottomColor: '#f1f5f9',
+  scoreRange: {
+    fontSize: 12,
+    fontWeight: '600',
+    marginTop: 3,
+  },
+  modelScores: {
+    marginLeft: 'auto',
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 11,
+    alignItems: 'flex-start',
+  },
+  modelScore: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  modelDivider: {
+    width: '100%',
+    height: 1,
+    marginVertical: 5,
+  },
+  resultDivider: {
+    height: 1,
+    marginVertical: 17,
+  },
+  criteriaHeading: {
+    fontSize: 14,
+    fontWeight: '800',
+    marginBottom: 10,
+  },
+  criteriaGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+  criteriaCard: {
+    width: '48%',
+    minHeight: 91,
+    borderRadius: 13,
+    borderWidth: 1,
+    padding: 11,
+    marginBottom: 9,
   },
   criteriaName: {
-  fontSize: 14,
-  color: '#334155',
-  fontWeight: '500',
+    fontSize: 11,
+    lineHeight: 16,
+    fontWeight: '600',
+    minHeight: 32,
   },
   criteriaScore: {
-  fontSize: 15,
-  fontWeight: '700',
-  color: '#0f172a',
+    fontSize: 23,
+    lineHeight: 27,
+    fontWeight: '800',
+    marginTop: 4,
+  },
+  feedbackBox: {
+    borderRadius: 15,
+    padding: 13,
+    marginTop: 7,
+  },
+  feedbackTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 9,
   },
   feedbackHeader: {
-  fontSize: 16,
-  fontWeight: '700',
-  color: '#0f172a',
-  marginBottom: 8,
+    fontSize: 13,
+    fontWeight: '800',
+    marginLeft: 7,
   },
   feedbackBody: {
-  fontSize: 14,
-  color: '#334155',
-  lineHeight: 22,
+    fontSize: 13,
+    lineHeight: 21,
   },
   feedbackItem: {
-  fontSize: 14,
-  color: '#334155',
-  lineHeight: 22,
-  marginBottom: 6,
+    fontSize: 13,
+    lineHeight: 21,
+    marginBottom: 5,
   },
 });

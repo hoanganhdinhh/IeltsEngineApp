@@ -82,9 +82,9 @@ export default function VerifyOTPScreen() {
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets={true}
       >
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
+        <TouchableOpacity style={styles.backBtn} onPress={() => router.replace('/login')}>
           <Ionicons name="arrow-back" size={22} color={theme.textSecondary} />
-          <Text style={[styles.backText, { color: theme.textSecondary }]}>Quay lại</Text>
+          <Text style={[styles.backText, { color: theme.textSecondary }]}>Back to login</Text>
         </TouchableOpacity>
 
         <View style={[
@@ -97,8 +97,8 @@ export default function VerifyOTPScreen() {
 
           <Text style={[styles.title, { color: theme.text }]}>Security Verification</Text>
           <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-            Chúng tôi đã gửi mã OTP gồm 6 chữ số tới{'\n'}
-            <Text style={[styles.emailHighlight, { color: theme.text }]}>{email || 'email của bạn'}</Text>
+            We have sent a 6-digit OTP code to{'\n'}
+            <Text style={[styles.emailHighlight, { color: theme.text }]}>{email || 'email'}</Text>
           </Text>
 
           <TextInput
