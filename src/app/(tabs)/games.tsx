@@ -11,7 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 // import { useNavigation } from '@react-navigation/native';
 import { useRouter } from 'expo-router';
-import { ArrowRight, Search } from 'lucide-react-native';
+import { Search } from 'lucide-react-native';
 
 import { CATEGORIES, game_DATA } from '../../data/gamedetail';
 import { useTheme } from '../../hooks/use-theme';
@@ -26,6 +26,21 @@ const TAG_STYLES = {
   purple: { bg: '#f3e8ff', text: '#7e22ce' },
   default: { bg: '#e2e8f0', text: '#334155' },
 };
+
+type GameMenuItem = {
+  id: number;
+  title: string;
+  icon: string;
+  desc: string;
+  category: string;
+  tag?: string;
+  tagColor?: string;
+};
+
+const games: GameMenuItem[] = game_DATA;
+
+const isTagColor = (color: string | undefined): color is keyof typeof TAG_STYLES =>
+  color !== undefined && Object.prototype.hasOwnProperty.call(TAG_STYLES, color);
 
 export default function GameMenuRoute() {
   return (
@@ -42,9 +57,9 @@ function GameMenu() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
 
-  // Lọc danh sách game theo từ khóa và danh mục
+  // Filter games based on search term and selected category
   const filteredGames = useMemo(() => {
-    return game_DATA.filter((game) => {
+    return games.filter((game) => {
       const keyword = searchTerm.toLowerCase();
       const matchesSearch =
         game.title.toLowerCase().includes(keyword) ||
@@ -55,7 +70,7 @@ function GameMenu() {
     });
   }, [searchTerm, selectedCategory]);
 
-  // Phần Header + Thanh tìm kiếm + Danh mục
+  // Header + search box + category scroll
   const renderHeader = () => (
     <View style={styles.headerWrapper}>
       {/* Banner Header */}
@@ -71,7 +86,7 @@ function GameMenu() {
         </View>
 
         <View style={styles.gameCountBadge}>
-          <Text style={styles.gameCountNumber}>{game_DATA.length}</Text>
+          <Text style={styles.gameCountNumber}>{games.length}</Text>
           <Text style={styles.gameCountLabel}>Games</Text>
         </View>
       </View>
@@ -128,8 +143,10 @@ function GameMenu() {
   );
 
   // Thẻ từng game (Card)
-  const renderGameCard = ({ item: game }) => {
-    const tagStyle = TAG_STYLES[game.tagColor] || TAG_STYLES.default;
+  const renderGameCard = ({ item: game }: { item: GameMenuItem }) => {
+    const tagStyle = isTagColor(game.tagColor)
+      ? TAG_STYLES[game.tagColor]
+      : TAG_STYLES.default;
     const shortDesc = game.desc.replace(/•/g, '').split('goal:')[0].trim();
 
     return (

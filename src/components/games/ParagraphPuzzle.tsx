@@ -19,7 +19,7 @@ interface SentenceItem {
   role: 'Topic Sentence' | 'Explanation' | 'Example' | 'Result';
 }
 
-// Định nghĩa kiểu dữ liệu cho một bài tập (Puzzle)
+// Define the structure of a puzzle
 interface PuzzleData {
   id: number;
   topic: string;
@@ -141,7 +141,7 @@ export const ParagraphPuzzle: React.FC = () => {
             <Text style={[styles.title, { color: theme.text }]}>Paragraph Puzzle</Text>
             <View style={styles.counterBadge}>
               <Text style={styles.counterText}>
-                Bài {currentPuzzleIndex + 1}/{puzzles.length}
+                Question: {currentPuzzleIndex + 1}/{puzzles.length}
               </Text>
             </View>
           </View>
@@ -266,7 +266,7 @@ export const ParagraphPuzzle: React.FC = () => {
                 activeOpacity={0.85}
                 onPress={handleCheckAnswer}
               >
-                <Text style={styles.buttonText}>Kiểm tra thứ tự</Text>
+                <Text style={styles.buttonText}>Check answer</Text>
               </TouchableOpacity>
             )}
 
@@ -276,7 +276,7 @@ export const ParagraphPuzzle: React.FC = () => {
                 activeOpacity={0.85}
                 onPress={handleNextPuzzle}
               >
-                <Text style={styles.buttonText}>Bài tiếp theo →</Text>
+                <Text style={styles.buttonText}>Next question</Text>
               </TouchableOpacity>
             )}
           </View>

@@ -23,7 +23,7 @@ import { auth } from '../../../firebaseConfig';
 import { useTheme } from '../../hooks/use-theme';
 
 const apiBaseUrl =
-  process.env.EXPO_PUBLIC_WRITING_API_URL || 'http://192.168.1.245:5000';
+  process.env.EXPO_PUBLIC_WRITING_API_URL || 'https://192.168.1.245:5000';
 const API_URL = `${apiBaseUrl.replace(/\/$/, '')}/score`;
 
 interface WritingApiResponse {

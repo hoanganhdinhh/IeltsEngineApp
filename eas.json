@@ -11,10 +11,11 @@
     "testflight": {
       "distribution": "store",
       "env": {
-        "EXPO_PUBLIC_REVENUECAT_IOS_API_KEY": "appl_bKDbUuUwbIOxvlcerjAIoFtntws",
-
-        "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "109228339858-vg9ol961908j5j4bulelvekp9lqboppb.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "586476874439-kd2dkb8m8qmhfuagl45l9l3461ep6uth.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "586476874439-kd2dkb8m8qmhfuagl45l9l3461ep6uth.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "586476874439-kd2dkb8m8qmhfuagl45l9l3461ep6uth.apps.googleusercontent.com",
         
+        "EXPO_PUBLIC_SPEAKING_API_URL": "http://192.168.1.245:5002",
 
         "EXPO_PUBLIC_VIETQR_BANK_ID": "MB",
         "EXPO_PUBLIC_VIETQR_ACCOUNT_NO": "0855151305",
@@ -31,9 +32,12 @@
       "autoIncrement": true,
       "distribution": "store",
       "env": {
-        "EXPO_PUBLIC_REVENUECAT_IOS_API_KEY": "appl_bKDbUuUwbIOxvlcerjAIoFtntws",
-
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "109228339858-vg9ol961908j5j4bulelvekp9lqboppb.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "109228339858-vg9ol961908j5j4bulelvekp9lqboppb.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "109228339858-vg9ol961908j5j4bulelvekp9lqboppb.apps.googleusercontent.com",
+
+        "EXPO_PUBLIC_WRITING_API_URL": "http://hoanganh.cloud:5050",
+        "EXPO_PUBLIC_SPEAKING_API_URL": "http://192.168.1.245:5002",
 
         "EXPO_PUBLIC_VIETQR_BANK_ID": "MB",
         "EXPO_PUBLIC_VIETQR_ACCOUNT_NO": "0855151305",
