@@ -217,7 +217,7 @@ export default function SubscriptionPlans() {
           <View style={styles.featureRow}>
             <Check size={17} color="#16a34a" />
             <Text style={[styles.featureText, { color: theme.textSecondary }]}>
-              Writing and Speaking practice
+              Scroing Writing 3 / month
             </Text>
           </View>
           <View style={styles.featureRow}>

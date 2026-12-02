@@ -14,16 +14,23 @@ import { Platform } from 'react-native';
 //   appId: "1:109228339858:web:6301d06809c5ced389ec4b"
 // };
 
+// const firebaseConfig = {
+//   apiKey: "AIzaSyCTlcnM2giVpIovjvCiOecnxCmfmlgNp-4",
+//   authDomain: "test-64062.firebaseapp.com",
+//   projectId: "test-64062",
+//   storageBucket: "test-64062.firebasestorage.app",
+//   messagingSenderId: "586476874439",
+//   appId: "1:586476874439:web:73cae7cb4843517af1ece2"
+// };
+
 const firebaseConfig = {
-  apiKey: "AIzaSyCTlcnM2giVpIovjvCiOecnxCmfmlgNp-4",
-  authDomain: "test-64062.firebaseapp.com",
-  projectId: "test-64062",
-  storageBucket: "test-64062.firebasestorage.app",
-  messagingSenderId: "586476874439",
-  appId: "1:586476874439:web:73cae7cb4843517af1ece2"
+  apiKey: "AIzaSyC3-UC4y2zWBhcKxg0I-yi_27W3JYQIDf0",
+  authDomain: "ieltsengine-final.firebaseapp.com",
+  projectId: "ieltsengine-final",
+  storageBucket: "ieltsengine-final.firebasestorage.app",
+  messagingSenderId: "1086895826267",
+  appId: "1:1086895826267:web:2dda9afe942d2567c7a67e"
 };
-
-
 
 // Khởi tạo Firebase App (tránh lỗi khởi tạo trùng lặp khi reload)
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();

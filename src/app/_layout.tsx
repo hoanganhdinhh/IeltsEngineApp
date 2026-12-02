@@ -6,6 +6,7 @@ import { doc, onSnapshot } from 'firebase/firestore';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { auth, db } from '../../firebaseConfig';
+import { REQUIRE_EMAIL_VERIFICATION } from '../constants/auth';
 import { Colors, THEME_STORAGE_KEY } from '../constants/theme';
 import { SubscriptionProvider } from '../contexts/subscription-context';
 import { setAppColorScheme, useColorScheme } from '../hooks/use-color-scheme';
@@ -68,7 +69,7 @@ export default function RootLayout() {
         return;
       }
 
-      if (currentUser.emailVerified) {
+      if (!REQUIRE_EMAIL_VERIFICATION || currentUser.emailVerified) {
         setVerificationStatus('verified');
         setInitializing(false);
         return;
@@ -108,7 +109,8 @@ export default function RootLayout() {
   const currentRoute = segments[0];
   const isRedirectingToAuth =
     (!user && currentRoute !== 'login') ||
-    (user &&
+    (REQUIRE_EMAIL_VERIFICATION &&
+      user &&
       verificationStatus === 'unverified' &&
       currentRoute !== 'verifyotp' &&
       currentRoute !== 'login');
@@ -118,11 +120,12 @@ export default function RootLayout() {
 
     const isAuthRoute = currentRoute === 'login';
 
-    if (verificationStatus === 'error') return;
+    if (REQUIRE_EMAIL_VERIFICATION && verificationStatus === 'error') return;
 
     if (!user && !isAuthRoute) {
       router.replace('/login');
     } else if (
+      REQUIRE_EMAIL_VERIFICATION &&
       user &&
       verificationStatus === 'unverified' &&
       currentRoute !== 'verifyotp' &&
@@ -132,11 +135,7 @@ export default function RootLayout() {
         pathname: '/verifyotp',
         params: { email: user.email ?? '', uid: user.uid },
       });
-    } else if (
-      user &&
-      verificationStatus === 'verified' &&
-      currentRoute === 'login'
-    ) {
+    } else if (user && currentRoute === 'login') {
       router.replace('/(tabs)');
     }
   }, [currentRoute, initializing, router, user, verificationStatus]);
@@ -144,11 +143,14 @@ export default function RootLayout() {
   return (
     <SubscriptionProvider
       userId={user?.uid ?? null}
-      authReady={!initializing && (!user || verificationStatus === 'verified')}
+      authReady={
+        !initializing &&
+        (!REQUIRE_EMAIL_VERIFICATION || !user || verificationStatus === 'verified')
+      }
     >
       <>
         <StatusBar style={isDark ? 'light' : 'dark'} />
-        {verificationStatus === 'error' ? (
+        {REQUIRE_EMAIL_VERIFICATION && verificationStatus === 'error' ? (
           <View style={[styles.verificationError, { backgroundColor: theme.background }]}>
             <Text style={[styles.verificationErrorText, { color: theme.text }]}>
               We couldn’t check your email verification status.

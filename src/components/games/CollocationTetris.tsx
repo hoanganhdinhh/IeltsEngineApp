@@ -186,7 +186,6 @@ export default function CollocationTetris() {
         if (!block) return;
 
         if (block.yPos >= MAX_Y) {
-          clearInterval(gameLoopRef.current!);
           currentBlockRef.current = null;
           setCurrentBlock(null);
           handleBlockLand(block);
@@ -280,7 +279,7 @@ export default function CollocationTetris() {
             styles.scoreBadge,
             { backgroundColor: theme.backgroundElement, borderColor: theme.border },
           ]}>
-            <Text style={[styles.scoreLabel, { color: theme.textSecondary }]}>🏆 BEST</Text>
+            <Text style={[styles.scoreLabel, { color: theme.textSecondary }]}>BEST</Text>
             <Text style={[
               styles.scoreValue,
               { color: isDark ? '#fbbf24' : '#8a5a00' },

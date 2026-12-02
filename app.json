@@ -11,7 +11,18 @@
       "icon": "./assets/images/icon.png",
       "bundleIdentifier": "com.hoanganhdinh.IeltsFinal",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": true,
+          
+          "NSExceptionDomains": {
+            "hoanganh.cloud": {
+              "NSIncludesSubdomains": true,
+              "NSExceptionAllowsInsecureHTTPLoads": true,
+              "NSExceptionRequiresForwardSecrecy": false
+            }
+          }
+        }
       }
     },
     "android": {

@@ -33,6 +33,8 @@ import {
   signInWithCredential,
 } from 'firebase/auth';
 import { auth } from '../../firebaseConfig';
+import { REQUIRE_EMAIL_VERIFICATION } from '../constants/auth';
+import { sendVerificationOtp } from '../services/otp';
 import { Fonts } from '../constants/theme';
 import { useTheme } from '../hooks/use-theme';
 
@@ -161,13 +163,29 @@ export default function LoginScreen() {
         await updateProfile(userCredential.user, {
           displayName: fullName.trim(),
         });
-        router.replace({
-          pathname: '/verifyotp',
-          params: {
-            email: userCredential.user.email ?? email.trim(),
-            uid: userCredential.user.uid,
-          },
-        });
+        if (REQUIRE_EMAIL_VERIFICATION) {
+          let sendFailed = false;
+          try {
+            await sendVerificationOtp(
+              userCredential.user.uid,
+              userCredential.user.email ?? email.trim()
+            );
+          } catch (error) {
+            console.error('Failed to send verification OTP:', error);
+            sendFailed = true;
+          }
+
+          router.replace({
+            pathname: '/verifyotp',
+            params: {
+              email: userCredential.user.email ?? email.trim(),
+              uid: userCredential.user.uid,
+              sendFailed: sendFailed ? 'true' : 'false',
+            },
+          });
+        } else {
+          router.replace('/(tabs)');
+        }
         return;
       }
 

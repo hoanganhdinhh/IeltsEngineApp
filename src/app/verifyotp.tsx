@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { doc, getDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
@@ -14,17 +14,45 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { db } from '../../firebaseConfig';
+import { sendVerificationOtp } from '../services/otp';
 import { useTheme } from '../hooks/use-theme';
 
 export default function VerifyOTPScreen() {
+  const { email, uid, sendFailed } = useLocalSearchParams<{
+    email?: string;
+    uid?: string;
+    sendFailed?: string;
+  }>();
   const theme = useTheme();
   const [otp, setOtp] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState(
+    sendFailed === 'true' ? 'We could not send the code. Please try resending it.' : ''
+  );
   const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
 
   const router = useRouter();
   // Nhận email và uid truyền từ màn hình đăng ký sang
-  const { email, uid } = useLocalSearchParams<{ email?: string; uid?: string }>();
+
+  const handleResend = async () => {
+    if (!uid || !email) {
+      setError('Missing registration data. Please register again.');
+      return;
+    }
+
+    setError('');
+    setResending(true);
+    try {
+      await sendVerificationOtp(String(uid), String(email));
+      setOtp('');
+      Alert.alert('Sent', 'A new verification code has been sent to your email.');
+    } catch (err) {
+      console.error('Failed to resend verification OTP:', err);
+      setError('Unable to send the code. Please try again later.');
+    } finally {
+      setResending(false);
+    }
+  };
 
   const handleVerify = async () => {
     if (!uid) {
@@ -55,11 +83,11 @@ export default function VerifyOTPScreen() {
 
         if (String(data.otp) === otp.trim()) {
           // Cập nhật trạng thái verified trong bảng users thành true
-          await updateDoc(doc(db, 'users', String(uid)), { verified: true });
+          await setDoc(doc(db, 'users', String(uid)), { verified: true }, { merge: true });
 
           setLoading(false);
-          Alert.alert('Success', 'Email verified successfully. You can log in now.', [
-            { text: 'Login', onPress: () => router.replace('/login') },
+          Alert.alert('Success', 'Email verified successfully.', [
+            { text: 'Continue', onPress: () => router.replace('/(tabs)') },
           ]);
         } else {
           setLoading(false);
@@ -132,9 +160,15 @@ export default function VerifyOTPScreen() {
           </TouchableOpacity>
 
           <View style={styles.footerRow}>
-            <Text style={[styles.footerText, { color: theme.textSecondary }]}>Haven't received the code? </Text>
-            <TouchableOpacity onPress={() => Alert.alert('Notification', 'The code has been resent!')}>
-              <Text style={styles.linkText}>Resend Code</Text>
+            <Text style={[styles.footerText, { color: theme.textSecondary }]}>
+              Haven&apos;t received the code?{' '}
+            </Text>
+            <TouchableOpacity
+              onPress={handleResend}
+              disabled={resending || loading}
+              accessibilityRole="button"
+            >
+              <Text style={styles.linkText}>{resending ? 'Sending...' : 'Resend Code'}</Text>
             </TouchableOpacity>
           </View>
         </View>

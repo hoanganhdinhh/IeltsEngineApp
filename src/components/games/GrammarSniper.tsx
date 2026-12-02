@@ -82,6 +82,14 @@ export default function GrammarSniper() {
     fetchQuestions();
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (levelTimeoutRef.current !== null) {
+        clearTimeout(levelTimeoutRef.current);
+      }
+    };
+  }, []);
+
   const totalErrorsInSentence = currentSentence.filter((w) => w.isWrong).length;
   const correctShotsCount = Object.values(shotWords).filter(
     (status) => status === 'correct'
@@ -135,30 +143,9 @@ export default function GrammarSniper() {
     sentenceWidth,
   ]);
 
-  // Chuyển sang câu tiếp theo sau 2 giây khi bắn hết lỗi
-  useEffect(() => {
-    if (levelComplete && !gameOver && !gameWin) {
-      if (currentLevel + 1 < questions.length) {
-        levelTimeoutRef.current = setTimeout(() => {
-          setCurrentLevel((prev) => prev + 1);
-          setShotWords({});
-          positionRef.current = arenaWidth;
-          setTranslateX(arenaWidth);
-          setExplanation('');
-        }, 2000);
-      }
-
-      return () => {
-        if (levelTimeoutRef.current !== null) {
-          clearTimeout(levelTimeoutRef.current);
-        }
-      };
-    }
-  }, [levelComplete, gameOver, gameWin, currentLevel, questions.length, arenaWidth]);
-
   // Xử lý khi người chơi chạm ("bắn") vào một từ
   const handleSnipe = (word: Word) => {
-    if (gameOver || gameWin || shotWords[word.id]) return;
+    if (gameOver || gameWin || levelComplete || shotWords[word.id]) return;
 
     if (word.isWrong) {
       setScore((prev) => prev + 100);
@@ -174,6 +161,17 @@ export default function GrammarSniper() {
           setExplanation(
             'Congratulations! You have fixed all the errors in this sentence.'
           );
+          if (levelTimeoutRef.current !== null) {
+            clearTimeout(levelTimeoutRef.current);
+          }
+          levelTimeoutRef.current = setTimeout(() => {
+            setCurrentLevel((prev) => prev + 1);
+            setShotWords({});
+            positionRef.current = arenaWidth;
+            setTranslateX(arenaWidth);
+            setExplanation('');
+            levelTimeoutRef.current = null;
+          }, 2000);
         } else {
           setGameWin(true);
         }
@@ -313,7 +311,7 @@ export default function GrammarSniper() {
         {(gameOver || gameWin) && (
           <View style={styles.overlay}>
             <Text style={styles.overlayTitle}>
-              {gameWin ? '🏆 VICTORY!' : '💥 GAME OVER!'}
+              {gameWin ? 'VICTORY!' : 'GAME OVER!'}
             </Text>
             <Text style={styles.overlayScore}>Final Score: {score}</Text>
             <TouchableOpacity
